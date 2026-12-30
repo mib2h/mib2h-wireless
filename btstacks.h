@@ -18,5 +18,13 @@ static const struct btstack btstacks[] = {
         [F_RF_SEND]      = { 0x277210, { 0xe92d41f0, 0xe1a07001, 0xe1a05000, 0xebfe2d01 } },
         [F_RF_CREDIT]    = { 0x277174, { 0xe92d4070, 0xe1a06001, 0xe1a05000, 0xebfe2d28 } },
         [F_RF_FRAMESIZE] = { 0x27708c, { 0xe92d4070, 0xe1a05000, 0xebfe2d63, 0xe59f40cc } } }, 0x1b4c },
+    /* Delphi (MHS2_), from the place: line of wlaa_unit over its factory firmware, 2026-12-29. No car has run it. */
+    { "MU0235 1846948 (MHS2_ER_AU_P2035)", 0x117bf0, {
+        [F_SDP_ADD]       = { 0x20735c, { 0xe92d41f0, 0xe59f40fc, 0xe2505000, 0xe08f4004 } },
+        [F_RF_REGISTER]   = { 0x277b30, { 0xe92d4070, 0xe2504000, 0xe1a05001, 0xe1a06002 } },
+        [F_RF_ACCEPT]     = { 0x277454, { 0xe92d4070, 0xe1a05001, 0xe1a04000, 0xebfe2cb0 } },
+        [F_RF_SEND]       = { 0x277310, { 0xe92d41f0, 0xe1a07001, 0xe1a05000, 0xebfe2d01 } },
+        [F_RF_CREDIT]     = { 0x277274, { 0xe92d4070, 0xe1a06001, 0xe1a05000, 0xebfe2d28 } },
+        [F_RF_FRAMESIZE]  = { 0x27718c, { 0xe92d4070, 0xe1a05000, 0xebfe2d63, 0xe59f40cc } } }, 0x1b4c },
 #include "btstacks_auto.h"
 };

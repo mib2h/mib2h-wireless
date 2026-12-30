@@ -15,6 +15,10 @@ for f in "$D"/units/*.conf; do
     N=`sed -n 's/^TRAIN=//p' "$f"`
     if [ -n "$N" ]; then case "$T" in "$N"|"$N"_*) CONF=$f ;; esac; fi
 done
+# Delphi's units have the same programs, so the check may say yes. How to install on one, and how to get one back that doesn't
+# start, nobody knows yet: whoever installs asks this first.
+NO_INSTALL=
+case "$T" in MHS2_*) NO_INSTALL="a Delphi unit. How to install on one, and how to get it back when it doesn't start, is not known yet" ;; esac
 # The answer stays on the card: in unit_check.txt, and with a yes as this train's file in units/, unless there is one from a firmware.
 unit_ask()
 {

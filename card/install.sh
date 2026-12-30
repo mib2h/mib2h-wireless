@@ -40,6 +40,7 @@ if [ -z "$CONF" ] || grep "Checked on the unit itself" "$CONF" > /dev/null; then
     fi
     say "We don't have this firmware. Its own programs were compared instead: they are the ones we know."
 fi
+if [ -n "$NO_INSTALL" ]; then say "Not installed: $TRAIN is $NO_INSTALL. Nothing changed."; exit 1; fi
 say "Unit: $TRAIN"
 FIRST=1
 if [ -f "$A/unit.conf" ]; then FIRST=0; fi

@@ -249,6 +249,7 @@ I=0
 for f in /w/card/units/*.conf; do
     I=$((I+1)); if [ -n "$2" ] && [ $((I % 3 + 1)) -ne "$2" ]; then continue; fi
     t=`sed -n 's/^TRAIN=//p' $f`; SIZE=`sed -n 's/^BTSTACK_SIZE=//p' $f`; K=; T1=
+    case "$t" in MHS2_*) continue ;; esac      # never installed: "trains" tries that
     for k in vw audi audi-old porsche; do
         x=`awk -v t=$t '!/^#/ && toupper($1) == t { print $1; exit }' /w/dist/aabt-step2b/aabt/settings/$k/TRAINS`
         if [ -n "$x" ]; then K=$k; T1=$x; fi
@@ -326,6 +327,14 @@ fi
 if [ "$1" = trains ]; then
 A=/mnt/app/eso/aabt; C=/w/dist/aabt-step2b/aabt/units
 val() { sed -n "s/^$1=//p" $2; }
+# Delphi's units: known, and nothing is ever installed on one, from the menu or by the update
+delphi()
+{
+    for w in menu update; do
+        unit; if [ $w = menu ]; then sh $D/install.sh > /tmp/out 2>&1; [ $? -ne 0 ]; else ready; cp $D/update_result.txt /tmp/out; grep -q "^NOT INSTALLED" /tmp/out; fi &&
+            is /tmp/s1 && grep -q "^Not installed: $TRAIN_NOW is a Delphi unit" /tmp/out && ! grep -q "AABT_OK\|^Installed" /tmp/out && [ ! -d $D/backup ] && ok || { bad "$1: installs nothing ($w)"; cat /tmp/out; }
+    done
+}
 # every train on the card: installs under its own name, Android Auto and start by itself on, and comes out again without a trace
 N=0
 for f in $C/*.conf; do
@@ -337,6 +346,7 @@ for f in $C/*.conf; do
         *) SAYS=1 ;;
     esac
     TRAIN_NOW=`echo $t | sed 's/_AU\([0-9]*\)X_/_AU\1x_/; s/_VW\([0-9]*\)X_/_VW\1x_/'`_1
+    case "$t" in MHS2_*) delphi "$t"; continue ;; esac
     unit; Z=`val LSD_SIZE $f`; if [ -n "$Z" ]; then lsdsize $Z; fi; sh $D/install.sh > /tmp/out 2>&1
     [ $? -eq 0 ] && $T/cmp -s $f $A/unit.conf && [ ! -f $A/aa_off ] && [ -f $A/autostart ] && [ -f $D/backup/btstack.$t ] && [ `grep -c "NOT TESTED" /tmp/out` -eq $SAYS ] && [ ! -f $D/unit_check.txt ] && ok || { bad "$TRAIN_NOW installs, Android Auto on"; cat /tmp/out; }
     if [ -d $D/cp/menu ]; then P="`val CP_MENU $f`"; case "$P" in eu|us) PORT=7501 ;; *) PORT=49152 ;; esac; [ "`val AP_PORT $f`" = $PORT ] && ok || bad "$t: Android Auto's port"
@@ -391,6 +401,10 @@ unit; echo "cat $Y" | says; check "CHECK: YES"; grep -q "^Unit: $TRAIN_NOW" $D/u
 unit; echo "echo 'no: other hotspot'; exit 1" | says; check "CHECK: NO"; grep -q "^no: other hotspot" $D/update_result.txt && ok || bad "what differs"
 TRAIN_NOW=MHI2_ER_VWG13_P4521_2; SIZE=1846503; unit; sed 's/MHI2_ER_SEG11_P4708/MHI2_ER_VWG13_P4521/; s/=1846500/=1846503/' $Y > /tmp/unit_yes1; echo "cat /tmp/unit_yes1" | says; check "CHECK: YES"; ! grep -q "please send us" $D/update_result.txt && $T/cmp -s $C/MHI2_ER_VWG13_P4521.conf $D/units/MHI2_ER_VWG13_P4521.conf && ok || bad "a train we know keeps its own file"
 rm "$D/CHECK.txt"; ready; grep -q AABT_OK $D/update_result.txt && ok || bad "without CHECK.txt it installs"; sh $D/uninstall.sh > /dev/null 2>&1
+# a Delphi train we have no firmware of: the check may say yes, nothing is installed all the same, and CHECK.txt doesn't promise it
+TRAIN_NOW=MHS2_ER_AU_P9999_1; SIZE=1846500; sed 's/MHI2_ER_SEG11_P4708/MHS2_ER_AU_P9999/' $Y > /tmp/unit_yes2
+unit; echo "cat /tmp/unit_yes2" | says; snap > /tmp/s2; sh $D/install.sh > /tmp/out 2>&1; [ $? -ne 0 ] && is /tmp/s2 && [ -f /tmp/unit_asked ] && grep -q "^Not installed: $TRAIN_NOW is a Delphi unit" /tmp/out && ok || { bad "an unknown Delphi train: asked, never installed"; cat /tmp/out; }
+unit; echo "cat /tmp/unit_yes2" | says; check "CHECK: YES"; grep -q "does not install on it" $D/update_result.txt && ! grep -q "can be used here\|To install, move" $D/update_result.txt && ok || { bad "check only, Delphi: no promise"; cat $D/update_result.txt; }
 TRAIN_NOW=MHI2_ER_SEG11_P4708_1; SIZE=1846500
 unit; helper; echo "cat $Y" | says; sh $D/status.sh > /tmp/out 2>&1; grep -q "^unit check (0): # Checked on the unit itself" /tmp/out && [ -f $D/unit_check.txt ] && ok || { bad "status shows the check"; cat /tmp/out; }
 # P4512: its menu software was read (units/*.menu), its programs are asked for on the unit. A yes gives it everything
