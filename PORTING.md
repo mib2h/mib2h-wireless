@@ -1,7 +1,7 @@
 # Wireless on other trains, and CarPlay
 
-What is common, what differs per train, and how to add one. State 2026-12-29: runs in three cars, `MHI2_ER_VWG13_P4521` (the Golf),
-`MHI2_ER_VWG13_K4525` and `MHI2_ER_VWG11_K3342`.
+What is common, what differs per train, and how to add one. State 2026-12-30: runs in four cars, `MHI2_ER_VWG13_P4521` (the Golf),
+`MHI2_ER_VWG13_K4525`, `MHI2_ER_VWG11_K3342` and `MHI2_ER_AU57x_K3663` (an Audi A6).
 
 ## The parts
 

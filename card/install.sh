@@ -176,7 +176,7 @@ if [ -f "$D/direct/install.sh" ]; then
     rm -f /tmp/wlaa.direct_out
     sh "$A/page.sh"
 fi
-say "Installed. Restart the unit (hold the volume knob)."
+say "Installed. Restart the unit (hold the volume knob; Audi A6/A7: MENU, main knob and upper right button together)."
 if [ "$TESTED" != yes ]; then
     say "NOT TESTED in a car with this firmware: it was only compared with the tested one."
 fi

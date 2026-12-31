@@ -85,8 +85,8 @@ for f in card/units/*.conf; do
     grep -qE '^TESTED=(yes|no)$' "$f" && grep -qE '^BTSTACK_SIZE=[0-9]{7}$' "$f" && grep -qE '^IOUSB_SIZE=[0-9]{6}$' "$f" &&
         grep -q '^USB_NODE=/dev/io-usb/io-usb$' "$f" && grep -q '^AP_IF=uap0$' "$f" || bad "$f is not complete (rule 3)"
 done
-# P4521 the owner's Golf, since 2026-12-24; K4525 tulio150, 2026-12-28 (both); K3342 frekbou, 2026-12-28 (Android Auto)
-[ "$(grep -l '^TESTED=yes' card/units/*.conf | sed 's|.*_||' | tr '\n' ' ')" = "K3342.conf K4525.conf P4521.conf " ] || bad "a train says it ran in a car: add it here with who and when (rule 3)"
+# P4521 the owner's Golf, since 2026-12-24; K4525 tulio150, 2026-12-28 (both); K3342 frekbou, 2026-12-28 (Android Auto); AU57X_K3663 ignasdd, 2026-12-30 (Android Auto)
+[ "$(grep -l '^TESTED=yes' card/units/*.conf | sed 's|.*_||' | tr '\n' ' ')" = "K3663.conf K3342.conf K4525.conf P4521.conf " ] || bad "a train says it ran in a car: add it here with who and when (rule 3)"
 # Delphi (MHS2_): compared on a computer. Nobody knows how to install there, or how to get a unit back: the card refuses before it writes (issue 15)
 N1=$(grep -n '^if \[ -n "$NO_INSTALL" \]; then .*exit 1; fi$' card/install.sh | sed 's/:.*//'); N2=$(grep -nE '^mkdir -p "\$D/backup"' card/install.sh | sed 's/:.*//')
 grep -q '^case "$T" in MHS2_\*) NO_INSTALL=' card/unit_conf.sh && [ "${N1:-0}" -gt 0 ] && [ "$N1" -lt "${N2:-0}" ] || bad "install.sh no longer refuses a Delphi unit first (rule 3)"
