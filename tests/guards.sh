@@ -87,6 +87,10 @@ for f in card/units/*.conf; do
 done
 # P4521 the owner's Golf, since 2026-12-24; K4525 tulio150, 2026-12-28 (both); K3342 frekbou, 2026-12-28 (Android Auto)
 [ "$(grep -l '^TESTED=yes' card/units/*.conf | sed 's|.*_||' | tr '\n' ' ')" = "K3342.conf K4525.conf P4521.conf " ] || bad "a train says it ran in a car: add it here with who and when (rule 3)"
+# Delphi (MHS2_): compared on a computer. Nobody knows how to install there, or how to get a unit back: the card refuses before it writes (issue 15)
+N1=$(grep -n '^if \[ -n "$NO_INSTALL" \]; then .*exit 1; fi$' card/install.sh | sed 's/:.*//'); N2=$(grep -nE '^mkdir -p "\$D/backup"' card/install.sh | sed 's/:.*//')
+grep -q '^case "$T" in MHS2_\*) NO_INSTALL=' card/unit_conf.sh && [ "${N1:-0}" -gt 0 ] && [ "$N1" -lt "${N2:-0}" ] || bad "install.sh no longer refuses a Delphi unit first (rule 3)"
+grep -l '^TESTED=yes' card/units/MHS2_*.conf && bad "a Delphi unit that ran it: then the refusal goes, not only this line (rule 3)"
 # any other unit is compared by wlaa_unit, which only reads, and by nothing else
 grep -nE 'O_(WRONLY|RDWR|CREAT|TRUNC|APPEND)|fopen|unlink|rename|system *\(|popen|exec[lv]|mkdir|chmod|devctl' wlaa_unit.c && bad "wlaa_unit.c only reads (rule 3)"
 grep -q 'if ! unit_ask; then' card/install.sh && grep -q '#include "btstacks.h"' wlaa_unit.c && grep -q 'Written by tools/make_units.py' unit_known.h || bad "a unit without a file in units/ is compared before anything else (rule 3)"

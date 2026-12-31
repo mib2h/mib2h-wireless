@@ -7,11 +7,13 @@ set -u
 cd "$(dirname "$0")/.."
 P=$PWD/build/wlaa_unit_host; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; PASS=0; FAIL=0
 ok() { PASS=$((PASS+1)); }; bad() { FAIL=$((FAIL+1)); echo "FAIL: $*"; }
-for t in "" "MHI2" "MHI2Q_ER_AUG22_P5092_1" "MHI2_ER_VWG13_P4521;reboot" 'MHI2_$(x)' "MHI2_ER_VWG13_P4521
+for t in "" "MHI2" "MHS2" "MHI2Q_ER_AUG22_P5092_1" "MST2_EU_VW_P0478_1" "MHS2X_ER_AU_P2035_1" "MHI2_ER_VWG13_P4521;reboot" 'MHI2_$(x)' "MHI2_ER_VWG13_P4521
 x" "$(printf 'MHI2_%080d' 1)"; do
     WLAA_ROOT=$W "$P" "$t" > "$W/out"; [ $? -eq 1 ] && [ "$(grep -c . "$W/out")" = 1 ] && grep -q '^no: ' "$W/out" && ok || { bad "name '$t'"; cat "$W/out"; }
 done
 WLAA_ROOT=$W/none "$P" MHI2_ER_VWG13_P4512_1 > "$W/out"; [ $? -eq 1 ] && [ "$(grep -c '^no: ' "$W/out")" = 5 ] && ! grep -q TRAIN "$W/out" && ok || { bad "an empty unit"; cat "$W/out"; }
+# Delphi's units have a name of their own: asked the same questions, not refused for the name
+WLAA_ROOT=$W/none "$P" MHS2_ER_AU_P2035_1 > "$W/out"; [ $? -eq 1 ] && [ "$(grep -c '^no: ' "$W/out")" = 5 ] && ! grep -q TRAIN "$W/out" && ok || { bad "an empty Delphi unit"; cat "$W/out"; }
 # files that are no programs, or cut off in the middle: refused, and never a crash
 mkdir -p "$W/u/sbin" "$W/u/lib/dll" "$W/u/mnt/app/eso/bin/apps"
 python3 -I - "$W/u" <<'PY'
@@ -30,4 +32,8 @@ if [ -n "${FIRMWARES:-}" ]; then
     done
     for p in wlaa_unit_host wlaa_unit_finder; do eval "wait \$J_$p" && ok || { bad "$p against the firmwares"; grep -B1 'ON THE UNIT' "$W/$p.txt" | cut -c1-300; }; echo "$p: $(tail -1 "$W/$p.txt")"; done
 else echo "unit check: not compared with the firmwares (FIRMWARES not given)"; fi
+# with UNIT=<one firmware's files, laid out as on a unit> and UNIT_TRAIN=<its name>: the answer has to be its file in card/units/
+if [ -n "${UNIT:-}" ]; then
+    WLAA_ROOT=$UNIT "$P" "$UNIT_TRAIN" > "$W/out"; [ $? -eq 0 ] && grep -v '^#' "$W/out" > "$W/said" && grep -v '^#' "card/units/$UNIT_TRAIN.conf" 2>/dev/null | cmp -s - "$W/said" && ok || { bad "$UNIT_TRAIN, laid out as on a unit"; cat "$W/out"; }
+fi
 echo "unit check: $PASS passed, $FAIL failed"; [ $FAIL = 0 ]

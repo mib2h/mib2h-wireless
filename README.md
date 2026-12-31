@@ -43,6 +43,7 @@ State 2026-12-29. "Golf" is `MHI2_ER_VWG13_P4521`.
 | 52 other trains | prepared from their firmware, no car yet |
 | Any other `MHI2_` firmware | new in test5: before it changes anything, the card compares the unit's own programs with the ones we know. The same: it installs Android Auto. Not the same: it changes nothing and says what differs. It gives the right answer for all 69 firmwares we have here, **no car yet** |
 | VW `P4512` | new in test5: the card asks the unit like that too, and then it gets CarPlay with the cockpit map and the settings page as well, because we have its menu software (thanks to EskelPL). **No car yet** with this card; chrzanowy's CarPlay was written in a `P4512` |
+| Delphi units (`MHS2_`) | one firmware, `MHS2_ER_AU_P2035`, compared on a computer: the same programs. **No car yet, and the card refuses to install there:** how to do that, and how to get a unit back that doesn't start, is not known. `CHECK.txt` works |
 | Settings page | on 49 of the 55 trains. Seen working in a Golf, an Audi A3, an A4, an A6/A7 and (with fixes that are now in) a Passat K3342, with other cards |
 | Wireless CarPlay: picture, sound, touch | built for 18 trains from [chrzanowy's project](https://github.com/chrzanowy/mhi2-wireless-carplay). **Works in a VW `K4525`** (a tester's car, the version before the cockpit map) |
 | Wireless CarPlay: the map in the cockpit | **works in a VW `K4525`** (tulio150, 2026-12-28), with [mib2h-cluster-map](https://github.com/mib2h/mib2h-cluster-map). Still open there: after using the iPhone with a cable the map stayed away and CarPlay then stopped connecting ([issue 7](https://github.com/mib2h/mib2h-wireless/issues/7)); no track info or map zoom yet |
@@ -63,6 +64,8 @@ Auto and "Start by itself" are on, on every train, and CarPlay on the 18 trains 
 | Audi (USA) | `AU276_P5083`, `AU37x_` K5512, P4219, P5107, `AU43x_` P5124, P5180, `AU57x_` K3324, K3341, `AU62x_` K2569, K2588, P5125, P5181, `AUG22_` K3345, K3347 |
 | Audi (China) | `AU57x_K1006`, `AUG22_K0730` |
 | Porsche | `ER_POG11_` K4185, K5126, `ER_POG24_` K4196, K4224, K5137, `US_POG11_K5186`, `US_POG24_K5136`, `CN_POG11_K0816` |
+
+The 56th file is Delphi's `MHS2_ER_AU_P2035` (Audi, MU0235), for the check only: the card installs nothing on a Delphi unit.
 
 **Not listed?** The card finds out on the unit itself: it installs only when the unit's programs are the ones we know. Then you get Android Auto; CarPlay
 needs that firmware's menu software first (we have it for `P4512`). Some older trains can't work: [PORTING.md](PORTING.md) says which, and how to add one.

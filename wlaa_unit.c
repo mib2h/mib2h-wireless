@@ -272,7 +272,8 @@ int main(int argc, char **argv)
     }
     train[i] = 0;
     if (i > 2 && train[i - 2] == '_' && train[i - 1] >= '0' && train[i - 1] <= '9') train[i - 2] = 0;
-    if (strncmp(train, "MHI2_", 5) != 0) { no("not an MHI2 unit"); return answer(1); }
+    /* Harman's units, and Delphi's (MHS2_): other makers, the same programs (MHS2_ER_AU_P2035, compared 2026-12-29) */
+    if (strncmp(train, "MHI2_", 5) != 0 && strncmp(train, "MHS2_", 5) != 0) { no("not an MHI2 or MHS2 unit"); return answer(1); }
 
     for (i = 0; i < 2 && !driver; i++)
         if ((d = slurp(drivers[i], &n))) { driver = same_loaded(d, n, known_driver); free(d); }

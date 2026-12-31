@@ -71,6 +71,20 @@ compares the size of `io-usb`, and the library compares the code at all six addr
   helpers read first and change nothing they don't recognise.
 - Port 49152 on `K3342`: the factory's `dev-upnp` listens there on every address. Ours, on the hotspot's own address, works beside it (frekbou, issue 11).
 
+## Delphi (`MHS2_`)
+
+The other maker of the MIB2 High. One firmware was compared, `MHS2_ER_AU_P2035` (MU0235), on a computer, 2026-12-29. **Nothing has run in a car.**
+
+- **All questions of `wlaa_unit` are a yes.** The USB driver has the Golf's code and data, `start-ap.sh` is the same file, `io-usb` has the
+  Golf's size and version (1537), the port is 49152. `btstack` has all six functions, in places no Harman train has: its own entry in `btstacks.h`,
+  written from the `place:` line. It is not in `btstacks_auto.h`, because `make_units.py` reads Harman's packages only.
+- Android Auto's `Transport` table has the shape the direct way needs: 5 entries in the base class, 2 to 4 empty there and filled by `gal`, whose own table has 12.
+- `connectionmanager` uses the same two settings (0x01b800e1 and 1062713629). `jsonlint`, `pfctl`, `uaputl` and `pc` are where the scripts look for them.
+- To check it again: lay the unit's files out in a folder, then `UNIT=<folder> UNIT_TRAIN=MHS2_ER_AU_P2035 bash tests/unit_check_test.sh`.
+- **The card installs nothing there**, whatever the check says (`NO_INSTALL` in `card/unit_conf.sh`). That goes when somebody with such a unit has SSH and a
+  way to get it back.
+- **Not known:** how to install on a Delphi unit, how to get one back when it doesn't start, and CarPlay's menu part.
+
 ## Learned in the Golf
 
 - **Handing over a connection (2026-12-28).** `io-pkt` answers `EINVAL` unless `msg_controllen` equals `cmsg_len`: use

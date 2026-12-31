@@ -8,7 +8,7 @@ Already started on it for main? That's fine, leave it there. -->
 **Checklist** ([rules](../blob/main/CONTRIBUTING.md)):
 - [ ] Checks and backup come before any write; uninstalling gives everything back (rule 1)
 - [ ] On after a first install, with a switch; a later install keeps the choice; after three starts that don't last one is left out (rule 2)
-- [ ] Other trains, or files of another size: nothing is changed (rule 3)
+- [ ] Other trains, files of another size, and Delphi units (`MHS2_`): nothing is changed (rule 3)
 - [ ] No fixed card path, no firewall change, no Wi-Fi command over its own connection (rules 5, 6)
 - [ ] `lsd.sh` is changed by `scripts/lsd_jar.sh` only, a jar only on known trains, and it comes back byte for byte (rule 13)
 - [ ] Nothing goes into the menu software without the safety net; it goes in first and out last (rule 15)
