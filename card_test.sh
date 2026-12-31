@@ -340,11 +340,8 @@ N=0
 for f in $C/*.conf; do
     N=$((N+1)); if [ -n "$2" ] && [ $((N % 3 + 1)) -ne "$2" ]; then continue; fi
     t=`val TRAIN $f`; SIZE=`val BTSTACK_SIZE $f`
-    case "`val TESTED $f` $t" in
-        "yes MHI2_ER_VWG13_P4521"|"yes MHI2_ER_VWG13_K4525"|"yes MHI2_ER_VWG11_K3342") SAYS=0 ;;
-        yes*) bad "$t says it ran in a car"; continue ;;
-        *) SAYS=1 ;;
-    esac
+    # which trains may say that they ran in a car: the one list is in tests/guards.sh
+    case "`val TESTED $f`" in yes) SAYS=0 ;; *) SAYS=1 ;; esac
     TRAIN_NOW=`echo $t | sed 's/_AU\([0-9]*\)X_/_AU\1x_/; s/_VW\([0-9]*\)X_/_VW\1x_/'`_1
     case "$t" in MHS2_*) delphi "$t"; continue ;; esac
     unit; Z=`val LSD_SIZE $f`; if [ -n "$Z" ]; then lsdsize $Z; fi; sh $D/install.sh > /tmp/out 2>&1
