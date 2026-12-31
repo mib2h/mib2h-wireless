@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
-mkdir -p build
+mkdir -p build/aabt   # here and not in the container, which would own it on Linux
 sh tests/guards.sh
 bash cockpit/test.sh | tail -1
 bash tests/lsd_jar_test.sh | tail -1
