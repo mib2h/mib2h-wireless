@@ -111,8 +111,12 @@ You need an iPhone, CarPlay that already works with a cable, and one of these tr
 5. iPhone: unplug the cable. Settings > General > CarPlay: forget this car. Settings > Bluetooth: forget the car. Then pair it again.
    Bluetooth and Wi-Fi on, phone unlocked.
 6. Green menu > Wireless > "2. Start". It should end with "The receiver listens, waiting for an iPhone".
-7. Say yes to questions about CarPlay on the iPhone and on the unit. Wait two minutes.
+7. Say yes to questions about CarPlay on the iPhone and on the unit. Then leave the iPhone's Bluetooth settings: while that page is open it searches all the
+   time, and sound and picture can stutter. Wait two minutes.
 8. Whatever happens: green menu > Wireless > "1. Status and log to card".
+9. **When it has worked once, the restart test:** phone in the car, unlocked once, then left alone. Restart the unit and don't touch the phone for two minutes.
+   Does CarPlay come back, and after how many seconds? Then "1. Status and log to card" **before** the next restart: the log is in memory only.
+   It shows when Bluetooth connected, who opened the channel, and how far it got.
 
 **The map in the cockpit** comes by itself when [mib2h-cluster-map](https://github.com/mib2h/mib2h-cluster-map) is installed with its CarPlay map on.
 Its settings for the cable (size, view, card position) count here too. Without it, CarPlay has only its picture in the middle.
@@ -133,6 +137,10 @@ firmware.
 - **The phone doesn't come back, and Stop and Start don't help either.** After a drop some phones keep their Bluetooth channel to
   the car open and wait, and the car waited too ([issue 7](https://github.com/mib2h/mib2h-wireless/issues/7)). Now the car asks again
   after 15 seconds, then about every 45, five times, and at once when you press Start. If nothing helps, switch the phone's Bluetooth off and on.
+- **CarPlay doesn't come back after a restart.** An iPhone that the car has connected waits for the car to start CarPlay, and until test5 the car
+  waited too. Now the car calls it about 3 seconds after Bluetooth has connected. New, not proven in a car. Row 12 switches it off. Status says how the last call went.
+- **The phone is connected by Bluetooth and nothing follows.** Switch off a VPN on the phone, or leave Android Auto out of it. If the phone has saved the car's
+  hotspot with an old password, forget that network once.
 - **CarPlay after Stop** needs a restart of the unit. Android Auto doesn't.
 - **After a restart with the volume knob** the Golf had forgotten the phone: pick it by hand once.
 - **"Connected" on the unit's screen** only means that the virtual phone is plugged in. Status says whether Android Auto runs.
@@ -174,6 +182,7 @@ Everything is on that page in "Wireless", and in the green menu (Wireless > Wire
 | 9. Everything here: off / on | on | after a restart |
 | 10. Android Auto: direct / virtual USB phone | direct, when the cluster map is there | at the next connection |
 | 11. Skip one after 3 short starts | on | after a restart |
+| 12. CarPlay: car calls the iPhone | on | at the next Bluetooth connection |
 
 - **Start by itself** starts as soon as the car's Bluetooth and hotspot are up. A start counts as good when no phone has come 10 seconds after it (a plug-in hybrid
   that charges wakes the unit with nobody in the car), when Android Auto or CarPlay has run for 10 seconds, or the unit for 90. After three

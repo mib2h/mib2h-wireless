@@ -37,13 +37,17 @@ grep -rlE 'pf[^ ]*\.conf' card --include='*.sh' | grep -v '^card/cp/ports\.sh$' 
 # the unit hands out 49152 and up to any program: a fixed port of ours there is taken at some starts (#20)
 awk '/^[^#]*echo/ { l = $0; while (match(l, /port[a-z_]* = [0-9]+/)) { p = substr(l, RSTART, RLENGTH); sub(/.* /, "", p); if (p + 0 >= 49152) { print; f = 1 } l = substr(l, RSTART + RLENGTH) } } END { exit !f }' card/cp/start.sh && bad "a fixed port of CarPlay at 49152 or above (rule 6)"
 
+# rule 16: the car opens a channel of the iPhone's only in a btstack where all five places are known, never on a guessed channel, and a call that ends btstack is counted
+grep -q 'k < C_COUNT && memcmp' wcp_call.h && grep -q 'if (k >= 2) call_off_for_good = 1' wcp_call.h && grep -q 'if (!call_mark())' wcp_call.h && grep -q 'if (ch >= 1 && ch <= 30) res = 1;' wcp_call.h || bad "wcp_call.h lost one of its stops (rule 16)"
+[ "$(grep -c 'C_TABLE\] = { 0x[0-9a-f]*, { 0xe3a09f8d, 0xe7965008, 0xe5d53386,' btcalls_auto.h)" = "$(grep -c '^    { 0x' btcalls_auto.h)" ] || bad "btcalls_auto.h: a table of phones with another layout (rule 16)"
+
 # rule 7: every setting on the page can be set, and has its row in the green menu
 N=0
 for k in $(sed -n 's/^C \([A-Z_]*\) .*/\1/p' page/mib2h-wireless.idx); do
     N=$((N + 1))
     grep -q "^    $k:" card/page_set.sh || bad "the page's $k is not known to page_set.sh (rule 7)"
     case "$k" in
-        ANDROID_AUTO) M=aa_switch.sh ;; CARPLAY) M=cp_switch.sh ;; START_BY_ITSELF) M=boot_switch.sh ;; SKIP_SHORT) M=skip_switch.sh ;; DIRECT) M=direct_switch.sh ;;
+        ANDROID_AUTO) M=aa_switch.sh ;; CARPLAY) M=cp_switch.sh ;; START_BY_ITSELF) M=boot_switch.sh ;; SKIP_SHORT) M=skip_switch.sh ;; DIRECT) M=direct_switch.sh ;; CALL_IPHONE) M=call_switch.sh ;;
         HOTSPOT) M=hotspot_switch.sh ;; HOTSPOT_CHANNEL) M=ch/11.sh ;; HOTSPOT_WIDTH) M=width_switch.sh ;; CAR_WIFI) M=wifi_next.sh ;;
         *) bad "$k: which green menu row sets it? List it here (rule 7)"; continue ;;
     esac

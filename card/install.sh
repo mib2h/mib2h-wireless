@@ -141,7 +141,7 @@ if [ $PUT -eq 0 ]; then
     undo; say "Copying the test files failed. The Bluetooth program was not changed."; exit 1
 fi
 rm -f "$A/off"
-rm -f /mnt/ota/aabt/boots 2>/dev/null      # earlier short starts don't count against this card
+rm -f /mnt/ota/aabt/boots /mnt/ota/aabt/calling 2>/dev/null      # earlier short starts don't count against this card
 # 3. Green-menu screen, pointing at this card. What it runs from the unit (row 7) stays as it is.
 mkdir -p /mnt/app/eso/hmi/engdefs
 sed "s|\"/fs/[^\"]*/aabt/|\"$D/|" "$D/aabt.esd" > "$E.new" && mv "$E.new" "$E" || say "Green-menu screen not added."

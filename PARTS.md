@@ -66,6 +66,19 @@ Android Auto keeps its port. Not done: all connections over one port (new code i
 Sound also needs the menu part: the unit keeps a sound connection silent until its menu software has granted it (`airplayd/IPC.md`,
 "Audio source"). So does touch. mDNS uses its own port; a phone found the VW `K4525` that way.
 
+## The car calls the iPhone
+
+`wcp_call.h`, since 2027-01-01, not in a car yet. After a restart the car makes the Bluetooth connection, and then the iPhone waits for the car to
+open the iAP2 channel (REFERENCES.md, "Who starts"). In three saved starts with CarPlay our side only offered its services; the iPhone came by itself in one.
+
+- Taken from chrzanowy `bthook/` ("Client open", GPL-3.0-or-later): the question for the iPhone's service, reading the answer, the layouts, what each status means.
+- Ours: no phone is stored, each connected one is asked in turn; Android Auto's phone is left alone; the crash mark outlives the start and is a count.
+- Five places in `btstack`, found by shape (`tools/make_calls.py`, `btcalls_auto.h`): in 48 of 62 `btstack` files, among them all 18 trains
+  with a picture. For `P3659` they are the very addresses chrzanowy found in another firmware of that kind. A `btstack` without an entry works as before: the iPhone starts.
+- The receiver's request `/ramdisk/wlcp/bt-reopen` (session ended, or back from the cable) is answered: a new round for a phone that is still connected, with chrzanowy's
+  limits (one in 60 s, two for each connection). Not taken: dialling a phone whose Bluetooth has gone ("page"), which is off by default there and has no car behind it.
+- Measured by `aabt.log`: when each phone's link came up, who opened the channel and when, and when the iPhone was on Wi-Fi.
+
 ## Order
 
 1. **Built 2026-12-26** from a1b9937, unchanged, without network: `airplayd`, `wlcpd`, `wlcp-bonjour` are byte for byte the ones

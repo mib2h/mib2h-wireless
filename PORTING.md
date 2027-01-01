@@ -66,6 +66,8 @@ compares the size of `io-usb`, and the library compares the code at all six addr
 - **Next: the other 7 of the 11** (K2129, K2153, K2156, K2158, K2161, K2162, P2104). `btstack` is solved there too, `start-ap.sh` is the Golf's, and they
   do run the older USB driver (393, March 2014: the same exported interface without 7 functions for power and test modes), beside an `io-usb` with other code. Missing: `/eso/bin/apps/pc`, which `wlaa_hotspot.c` uses to read and set the unit's stored
   values. They need another way to the hotspot's password.
+- **The car calls the iPhone** (`wcp_call.h`) needs five more places in `btstack`. New firmware: put its `btstack` in a folder with the others and run
+  `tools/make_calls.py KNOWN FOLDER`. Only an entry with all five, each found exactly once, is written. No entry: everything else works as before.
 - MHI2Q: other hardware, not planned.
 - **Unknown until a car runs it:** the hotspot setting's number (1062713629) and where the Apple chip is. The
   helpers read first and change nothing they don't recognise.

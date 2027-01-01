@@ -13,6 +13,8 @@ C SKIP_SHORT reboot 1 0
 W SKIP_SHORT /mnt/app/eso/aabt/page_set.sh
 C DIRECT connect 1 0
 W DIRECT /mnt/app/eso/aabt/page_set.sh
+C CALL_IPHONE connect 1 0
+W CALL_IPHONE /mnt/app/eso/aabt/page_set.sh
 C HOTSPOT live 1 0
 W HOTSPOT /mnt/app/eso/aabt/page_set.sh
 C HOTSPOT_CHANNEL live 0 1 6 11

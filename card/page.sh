@@ -5,11 +5,12 @@
 A=/mnt/app/eso/aabt
 P=/tmp/wlaa.page
 if [ ! -f $A/unit.conf ]; then rm -f $P; exit 0; fi
-AA=1; CP=0; BOOT=0; SKIP=1; DIR=0; WIFI=paused; HS=0; WIDTH=40
+AA=1; CP=0; BOOT=0; SKIP=1; DIR=0; CALL=1; WIFI=paused; HS=0; WIDTH=40
 if [ -f $A/aa_off ]; then AA=0; fi
 if [ -f $A/cp_on ]; then CP=1; fi
 if [ -f $A/autostart ]; then BOOT=1; fi
 if [ -f $A/skip_off ]; then SKIP=0; fi
+if [ -f $A/call_off ]; then CALL=0; fi
 if [ -f $A/../lib/mib2h_direct/on ]; then DIR=1; fi
 if [ -f $A/wifi_mode ]; then WIFI=`cat $A/wifi_mode`; fi
 STATE=`$A/wlaa_hotspot state < /dev/null 2>/dev/null`
@@ -46,6 +47,7 @@ rm -f $P
     echo "LAST_START=$LAST"
     echo "SKIP_SHORT=$SKIP"
     echo "DIRECT=$DIR"
+    echo "CALL_IPHONE=$CALL"
     echo "HOTSPOT=$HS"
     echo "HOTSPOT_CHANNEL=$CH"
     echo "HOTSPOT_WIDTH=$WIDTH"

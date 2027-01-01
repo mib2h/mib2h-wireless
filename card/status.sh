@@ -61,6 +61,10 @@ if [ -d /ramdisk/wlcp ]; then            # CarPlay's picture; the settings are n
         if [ -f /ramdisk/wlcp/$n.check ]; then cp /ramdisk/wlcp/$n.check "$D/cp_$n.check.log" 2>/dev/null; fi
     done
 fi
+if [ -f $A/cp_on ]; then
+    echo "car calls the iPhone: `if [ -f $A/call_off ]; then echo off; else echo on; fi`; last: `cat /tmp/wcp.call 2>/dev/null || echo no call yet`"
+    if [ -f /mnt/ota/aabt/calling ]; then echo "  calls that ended with Bluetooth's end: `cat /mnt/ota/aabt/calling`"; fi
+fi
 if [ -f /tmp/wcp.log ]; then
     cp /tmp/wcp.log "$D/wcp_tmp.log" 2>/dev/null
     echo "--- CarPlay: `cat /tmp/wcp.status 2>/dev/null`"; tail -6 /tmp/wcp.log

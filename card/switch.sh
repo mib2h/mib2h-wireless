@@ -1,6 +1,6 @@
 #!/bin/sh
 # Wireless test: turns one switch over, or sets it (second word 0 or 1). Called by
-# aa_switch.sh, cp_switch.sh, boot_switch.sh, skip_switch.sh and page_set.sh. The switches are files in /mnt/app/eso/aabt.
+# aa_switch.sh, cp_switch.sh, boot_switch.sh, skip_switch.sh, call_switch.sh and page_set.sh. The switches are files in /mnt/app/eso/aabt.
 . "`dirname "$0"`/lib_app_mount.sh"
 trap app_mount_finish EXIT
 A=/mnt/app/eso/aabt
@@ -10,7 +10,8 @@ case "$1" in
     boot) F=autostart; NAME="Start by itself"; THERE=ON;  GONE=OFF ;;
     skip) F=skip_off;  NAME="Skip one after 3 short starts"; THERE=OFF; GONE=ON ;;     # read by boot.sh
     direct) F=../lib/mib2h_direct/on; NAME="Direct connection"; THERE=ON; GONE=OFF ;;     # read by wlaa_usb.c at each start of Android Auto
-    *) echo "aa, cp, boot, skip or direct?"; exit 1 ;;
+    call) F=call_off;  NAME="Car calls the iPhone"; THERE=OFF; GONE=ON ;;     # read by wcp_call.h before each call
+    *) echo "aa, cp, boot, skip, direct or call?"; exit 1 ;;
 esac
 if [ ! -f $A/unit.conf ]; then echo "Not installed: use Install first."; exit 1; fi
 if [ "$1" = direct ] && [ ! -f $A/../lib/mib2h_direct/libwlaa_direct.so ]; then echo "Not on this unit: it needs the cluster map. Install that, then Wireless again."; exit 1; fi
@@ -38,6 +39,9 @@ if [ -f $A/page.sh ]; then sh $A/page.sh; fi
 if [ "$1" = boot ] || [ "$1" = skip ]; then
     rm -f /mnt/ota/aabt/boots 2>/dev/null
     echo "$NAME: $NOW, from the next restart."
+elif [ "$1" = call ]; then
+    rm -f /mnt/ota/aabt/calling 2>/dev/null     # calls that ended with btstack don't count any more
+    echo "$NAME: $NOW, from the phone's next Bluetooth connection."
 elif [ "$1" = direct ]; then
     echo "$NAME: $NOW, from the next connection (OFF = virtual USB phone)."
 else

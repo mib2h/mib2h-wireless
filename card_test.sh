@@ -430,7 +430,7 @@ P=/tmp/wlaa.page; M=$A/page_set.sh; v() { sed -n "s/^$1=//p" $P; }
 [ ! -d /mnt/app/eso/hmi/lsd/mibsettings ] && ok || bad "no page on the unit: no folder made"
 mkdir -p /mnt/app/eso/hmi/lsd/mibsettings/apps; sh $D/install.sh > /tmp/out 2>&1; grep -q 'section Wireless added' /tmp/out && $T/cmp -s $D/mib2h-wireless.idx /mnt/app/eso/hmi/lsd/mibsettings/apps/mib2h-wireless.idx && [ -f /mnt/app/eso/hmi/lsd/mibsettings/apps/mib2h-wireless.msd ] && ok || bad "page section"
 for f in `sed -n 's/^[AW] [^ ]* //p' $D/mib2h-wireless.idx`; do [ -f $f ] && ok || bad "page names $f"; done
-for k in "ANDROID_AUTO 0" "ANDROID_AUTO 0" "ANDROID_AUTO 1" "CARPLAY 1" "CARPLAY 0" "START_BY_ITSELF 1" "START_BY_ITSELF 0" "SKIP_SHORT 0" "SKIP_SHORT 1" "HOTSPOT 1" "HOTSPOT 0" "HOTSPOT 1" "CAR_WIFI off" "CAR_WIFI normal" "CAR_WIFI paused"; do
+for k in "ANDROID_AUTO 0" "ANDROID_AUTO 0" "ANDROID_AUTO 1" "CARPLAY 1" "CARPLAY 0" "START_BY_ITSELF 1" "START_BY_ITSELF 0" "SKIP_SHORT 0" "SKIP_SHORT 1" "CALL_IPHONE 0" "CALL_IPHONE 1" "HOTSPOT 1" "HOTSPOT 0" "HOTSPOT 1" "CAR_WIFI off" "CAR_WIFI normal" "CAR_WIFI paused"; do
     set -- $k; sh $M $1 $2 > /tmp/out 2>&1; [ $? -eq 0 ] && [ "`v $1`" = $2 ] && ok || { bad "page sets $k"; cat /tmp/out; }; done
 # hotspot channel and width
 [ "`v HOTSPOT_CHANNEL`:`v HOTSPOT_WIDTH`" = 11:40 ] && [ ! -f $A/hotspot_channel ] && ok || bad "page shows the unit's own channel"
@@ -444,7 +444,7 @@ sh $D/width_switch.sh > /tmp/out 2>&1; [ "`v HOTSPOT_WIDTH`" = 40 ] && [ ! -f $A
 sh $D/width_switch.sh > /tmp/out 2>&1; [ "`cat $A/hotspot_width`" = 20 ] && ok || bad "width turned over"
 : > /tmp/sim_noradio; sh $M HOTSPOT_WIDTH 20 > /tmp/out 2>&1; [ $? -ne 0 ] && grep -q 'restart the unit' /tmp/out && ok || bad "width not taken now"; rm -f /tmp/sim_noradio
 echo 0 > /tmp/sim_hs; : > /tmp/hs_calls; sh $M HOTSPOT_CHANNEL 5 > /tmp/out 2>&1; [ $? -eq 0 ] && grep -q 'when the hotspot is on' /tmp/out && ! grep -q '^radio' /tmp/hs_calls && ok || bad "channel with the hotspot off"; echo 1 > /tmp/sim_hs
-for k in "SKIP_SHORT 2" "HOTSPOT_CHANNEL 12" "HOTSPOT_CHANNEL x" "HOTSPOT_CHANNEL -1" "HOTSPOT_CHANNEL" "HOTSPOT_WIDTH 80" "HOTSPOT_WIDTH"; do sh $M $k > /dev/null 2>&1; [ $? -ne 0 ] && ok || bad "page refuses $k"; done
+for k in "SKIP_SHORT 2" "CALL_IPHONE 2" "HOTSPOT_CHANNEL 12" "HOTSPOT_CHANNEL x" "HOTSPOT_CHANNEL -1" "HOTSPOT_CHANNEL" "HOTSPOT_WIDTH 80" "HOTSPOT_WIDTH"; do sh $M $k > /dev/null 2>&1; [ $? -ne 0 ] && ok || bad "page refuses $k"; done
 [ "`cat /tmp/sim_ch`" = 5 ] && ok || bad "refused ones change nothing"
 [ `grep -c '^watch' /tmp/hs_calls` -le 1 ] && ok || bad "one watcher"
 sh $D/status.sh > /tmp/out 2>&1; grep -q 'chosen channel 5, width 20; running: 6 20' /tmp/out && ok || bad "status channel"
@@ -510,6 +510,9 @@ echo swdl > /dev/ooc/startup; boot; [ ! -f /tmp/mnt_args ] && ok || bad "stop of
 rm -rf /mnt/ota/aabt; : > /mnt/ota/aabt; boot; [ -f /tmp/mnt_args ] && ok || bad "stop off: no count needed"; rm -f /mnt/ota/aabt
 sleep 20     # the rounds above end
 sh $D/skip_switch.sh > /tmp/out 2>&1; grep -q '^Skip one after 3 short starts: ON' /tmp/out && [ ! -f $A/skip_off ] && ok || bad "the stop back on"
+echo 2 > /mnt/ota/aabt/calling; sh $D/status.sh > /tmp/out 2>&1; if [ -f $A/cp_on ]; then grep -q 'car calls the iPhone: on; last: no call yet' /tmp/out && grep -q "Bluetooth's end: 2" /tmp/out; else ! grep -q 'car calls' /tmp/out; fi && ok || bad "status: car calls the iPhone"
+sh $D/call_switch.sh > /tmp/out 2>&1; grep -q '^Car calls the iPhone: OFF' /tmp/out && [ -f $A/call_off ] && [ ! -f /mnt/ota/aabt/calling ] && grep -q '^CALL_IPHONE=0' /tmp/wlaa.page && ok || bad "car calls the iPhone: off"
+sh $D/call_switch.sh > /tmp/out 2>&1; grep -q '^Car calls the iPhone: ON' /tmp/out && [ ! -f $A/call_off ] && ok || bad "car calls the iPhone: back on"
 boot; boot; boot; [ "`cat /mnt/ota/aabt/boots`" = 3 ] && boot && [ ! -f /tmp/mnt_args ] && ok || bad "stop back on: counts from the beginning, then leaves one out"
 sleep 20; rm -f /mnt/ota/aabt/boots; AABT_PROVEN=0
 : > $A/off; boot; [ ! -f /tmp/mnt_args ] && ok || bad "boot with the test off"; rm -f $A/off

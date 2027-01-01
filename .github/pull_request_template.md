@@ -12,6 +12,7 @@ Already started on it for main? That's fine, leave it there. -->
 - [ ] No fixed card path, no firewall change, no Wi-Fi command over its own connection (rules 5, 6)
 - [ ] `lsd.sh` is changed by `scripts/lsd_jar.sh` only, a jar only on known trains, and it comes back byte for byte (rule 13)
 - [ ] Nothing goes into the menu software without the safety net; it goes in first and out last (rule 15)
+- [ ] The car calls a phone only where `btstack` is known, and the phone's own opening wins (rule 16)
 - [ ] The settings page only from `page/PINS`; a page from another card stays (rule 14)
 - [ ] Android Auto and CarPlay alike; on the settings page and in the green menu; docs in the same change (rule 7)
 - [ ] The hotspot's name and password, and phone names, are in no log; every log has a cap (rule 8)

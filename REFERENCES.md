@@ -94,6 +94,77 @@ go into the same one. What is separate: CarPlay's own Bluetooth handshake with A
 Limits: testing needs someone with an iPhone. Only for units whose own CarPlay is already active: nothing here
 unlocks CarPlay.
 
+## Outside VW and Audi (added 2027-01-01)
+
+Read on GitHub only (descriptions, documents, single source files); nothing built or run. "Code" says whether the licence lets us take some,
+with credit (rule 11). None of them knows our units; they show how the same problem was solved elsewhere.
+
+**Android Auto**
+
+| Project | Licence, code | What it is | Useful for |
+|---|---|---|---|
+| [kkrvch/mib-std2-wirelessbridge](https://github.com/kkrvch/mib-std2-wirelessbridge) | MIT, yes | wireless on VW's smaller units (`MST2_`), with the unit's own receiver | the closest relative: the offer over Bluetooth, the cable going first, the original service back when ours stops |
+| [CallMeLewis/AA-EntryNav](https://github.com/CallMeLewis/AA-EntryNav) | PolyForm Noncommercial, ideas only | BMW EntryNav2, wireless and cable | next turn in the cluster and head-up display; sound over Wi-Fi with announcements |
+| [shihabal3amri/DiAuto](https://github.com/shihabal3amri/DiAuto) | AGPL-3.0, ideas only | receiver for BYD cars | a phone that was connected before the program started; the map coming back after a reconnect |
+| [mossyhub/openautolink](https://github.com/mossyhub/openautolink) | GPL-3.0, yes | receiver for GM electric cars, **both systems in one** | ports per car (below), cluster map, which phone goes first, switching phones |
+| [nisargjhaveri/WirelessAndroidAutoDongle](https://github.com/nisargjhaveri/WirelessAndroidAutoDongle) | MIT, yes | the well-known Raspberry Pi adapter | the Bluetooth hand-over and its timing with many phones and cars |
+| [lachyn/leanlink](https://github.com/lachyn/leanlink) | MIT for its own part | slimmed firmware for cheap adapters | warns that the Android Auto certificate many adapters use ran out on 23 December 2026: ask for the adapter when somebody reports a fault with one |
+| [mrmees/open-android-auto](https://github.com/mrmees/open-android-auto) | GPL-3.0, yes | description of the whole protocol, 248 message files | looking up a message before guessing |
+| [f1xpl/aasdk](https://github.com/f1xpl/aasdk), [opencardev/crankshaft](https://github.com/opencardev/crankshaft) | GPL-3.0 | the first open receiver, and a Raspberry Pi system with it | how a receiver answers each request |
+| [tomasz-grobelny/AACS](https://github.com/tomasz-grobelny/AACS), [mfont-bz17/aa-linux](https://github.com/mfont-bz17/aa-linux) | GPL-3.0 | the **phone's** side on a computer | a test phone without a phone. Keys of others: not for us |
+| [xwtk/wireless.projection](https://github.com/xwtk/wireless.projection) | AGPL-3.0, ideas only | switches the factory's own wireless on in Hyundai/Kia Gen5W | how a factory does it |
+
+**CarPlay**
+
+| Project | Licence, code | What it is | Useful for |
+|---|---|---|---|
+| [f-io/LIVI](https://github.com/f-io/LIVI) | GPL-3.0, yes | receiver for both systems (Linux and others), Rust | the largest of them; the picture's way without copying |
+| [OpenMZD/cprxd](https://github.com/OpenMZD/cprxd) | GPL-3.0-or-later, yes | receiver for Mazda units | calls the iPhone itself (`page.rs`) |
+| [yuhuan417/wheelplay-go](https://github.com/yuhuan417/wheelplay-go) | GPL-3.0, yes | receiver for Linux, Go | short and easy to read; calls the iPhone itself |
+| [NumberOneBot/ChairPlay](https://github.com/NumberOneBot/ChairPlay) | GPL-3.0, yes | receiver for Windows | a receiver to compare with, without a car |
+| [NineThree/HeadUnitWireless-CarPlay](https://github.com/NineThree/HeadUnitWireless-CarPlay) | GPL-3.0, yes | receiver for old Android units | weak hardware, like ours |
+| [amineross/showcase](https://github.com/amineross/showcase) | GPL-3.0, yes | receiver on a desk | a car screen for demonstrations |
+| [niellun/FastCarPlay](https://github.com/niellun/FastCarPlay), [jwinarske/carlinkit-cxx](https://github.com/jwinarske/carlinkit-cxx), [rhysmorgan134/node-CarPlay](https://github.com/rhysmorgan134/node-CarPlay) | GPL-3.0, Apache-2.0, MIT | programs for Carlinkit USB adapters | picture and sound at low cost; the adapter does the sign-in |
+
+Several of them sign in with an Apple certificate the user has to bring, or with one in software. Not for us: we use the unit's own Apple chip (rule 10).
+
+**What they say about two of our faults:**
+
+- **Ports.** Those that name their ports use fixed ones below 49152, each let through the car's firewall. Clashes happen there as well: port 7000 was taken in
+  a Cadillac (openautolink #284), and an Android unit says "port in use" (HeadUnitWireless #4). VW/Audi: TCP 5000, 5001, 6000 to 7100 and
+  UDP 5001, 6000 to 7071 (chefranov, emotional-lau, the factory's own rules in Porsche and some Audi), TCP 5100 with 47000 to 47031 (devkapa). GM: TCP 5000,
+  5001, 6030, 7000, 30515 and UDP 5020, 6000, 6003, 6011 (openautolink, which lets the user choose them because cars differ). Ours was the only one we found with ports
+  from 49152 up, which the unit hands out to others: fixed with 7520 to 7527. Some also open UDP 5353 to the unit's own address; two cars found our
+  receiver without it, so we don't.
+- **Who starts.** An iPhone opens its channel by itself only when it made the Bluetooth connection. Every receiver that comes back without a hand on
+  the phone calls it: chrzanowy, CorsairCat, emotional-lau, devkapa, congobg (in the car: called at 41 s, 4 s after the link), cprxd, wheelplay-go, BMW's own. Ours only waited. Now `wcp_call.h`.
+
+### Their faults, and whether we get them (issues read 2027-01-01)
+
+About 1,200 issues in 24 projects, closed ones first; some 90 read in full. "Ours" was checked in our source, not in a car, unless it says so.
+
+| Fault there | Ours |
+|---|---|
+| **CarPlay:** doesn't come back after a restart; openautolink counted "asked" as "started" and stopped trying (#258, closed without a proven fix) | had it. Now the car calls, and a try only counts as done when the channel is open |
+| **CarPlay:** the iPhone leaves Wi-Fi and comes back, Bluetooth stays: nobody starts it again (LIVI #472) | **had it:** our receiver asked for it, and nothing listened (seen in a `K4525` log). Now it gets a new round. When Bluetooth has gone too it still waits for the phone: dialling it is not built |
+| **CarPlay:** comes back although the user ended it (cprxd #1) | limited: one new round a minute, two for each connection. To watch in the test |
+| **CarPlay:** the cable plugged in during a wireless session (LIVI #365), or wireless not back after the cable (wirelessbridge #14) | the receiver lets go for the cable and asks for a new round after it; not in a car yet |
+| **CarPlay:** drop when the navigation speaks over music: too few UDP ports (openautolink #280) | no: two ports for each of three sounds |
+| **CarPlay:** the iPhone picks the car's IPv6 address, which the firewall treats differently (openautolink #284, showcase #28), or the name goes out before the address is there (LIVI #439) | no: we offer only the hotspot's IPv4 address |
+| **CarPlay:** iOS 18 ends the session over an entry it didn't ask for (LIVI #484) | we don't send that entry. Ask for the iOS version in every report |
+| **CarPlay:** the iPhone has the hotspot's details and doesn't join (openautolink #255, no fix) | can happen. Forget the hotspot on the iPhone once, or join by hand |
+| **CarPlay:** short holes in the music: lost packets aren't asked for again (LIVI #467) | **can happen:** our receiver counts and hides them, it never asks. On the list |
+| **CarPlay:** stutter at 2.4 GHz while the iPhone's Bluetooth settings are open (cprxd #2, measured) | **likely:** our hotspot is 2.4 GHz too. Leave that page after pairing |
+| **CarPlay:** stutter without GPS reception, the iPhone then searches Wi-Fi for its place (cprxd #3) | can happen in garages. The car's own GPS would help: on the list |
+| **CarPlay:** music at telephone quality after a short call (LIVI #358) | an iPhone fault, by cable too. Next track cures it |
+| **Android Auto:** a second offer during a running session ends it (openautolink #97, LIVI #334) | had it in the Golf, solved 2026-12-24: no offer while it runs |
+| **Android Auto:** the phone was on Bluetooth before the service was there, so it never asks (DiAuto #69) | can happen when we start late. In our car logs it came 5 to 20 s after the offer. Bluetooth off and on helps |
+| **Android Auto:** the service is gone after the phone was unpaired (DiAuto #77) | no: it stays in `btstack` until the restart |
+| **Android Auto:** a VPN on the phone blocks it (WirelessAndroidAutoDongle #28, #300) | **likely:** ask for it in reports; leave Android Auto out of the VPN |
+| **Android Auto:** 17.4 closed the way in that apps used (openautolink #66) | no: we use the way of factory units, over Bluetooth |
+| **Android Auto:** picture stands still for up to two minutes after a call (openautolink #35) | not seen. Ask when a still picture is reported: was there a call? |
+| **Both:** two phones, one takes the other's place (openautolink #256, #259) | the first phone wins; nobody switches by itself |
+
 ## Plan for step 2
 
 1. Port the handshake, the hotspot details and the virtual USB device, keeping our cluster map hook.
