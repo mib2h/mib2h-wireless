@@ -85,7 +85,7 @@ fi
     netstat -an 2>/dev/null | grep "[.:]${AP_PORT:-7501} "
     ifconfig uap0 2>/dev/null | sed -e 's/bssid .* chan/chan/' -e '/ssid/d' -e '/address/d' -e '/inet6/d'      # its name and hardware address stay out (rule 8)
     echo "addresses given to devices on the hotspot: `grep -c 'DHCPACK(uap0)' /tmp/dnsmasq.log 2>/dev/null`"
-    /mnt/app/armle/sbin/pfctl -v -s rules 2>/dev/null | awk '/7500:7501/ || /7510:7514/ || /49152/ { n = 3 } n > 0 { print; n-- }'
+    /mnt/app/armle/sbin/pfctl -v -s rules 2>/dev/null | awk '/7500:7501/ || /7510:7514/ || /7520:7527/ || /49152/ { n = 3 } n > 0 { print; n-- }'
 } > "$D/network_tmp.log" 2>&1
 if [ -f /tmp/aabt.status ]; then echo "service: `cat /tmp/aabt.status`"; else echo "service: not registered (yet)"; fi
 if [ -f /tmp/aabt.log ]; then

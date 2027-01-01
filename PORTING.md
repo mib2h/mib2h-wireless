@@ -54,7 +54,7 @@ compares the size of `io-usb`, and the library compares the code at all six addr
 | `io-usb` | 12 files, but 6 versions; the files differ in the load address the image builder writes | version 1537 (the Golf's code): 32 trains, 953: 18, 1257: 4 |
 | USB driver | build 881 of April 2015 runs in all 54, the Golf's. In 4 it is loaded from `/mnt/app/armle/lib/dll`, with the same code and data; the older `devu-ehci-arc.so` (393, March 2014) in their boot image isn't started | it sits beside ours, and both talk to `io-usb`. So the records `wlaa_ddk.h` describes (done 4, status 8, bytes 0x34, callback 0x58) are the same |
 | hotspot | `start-ap.sh` is one file, `uap0` and `mlan0` everywhere | one hotspot only, on all |
-| firewall | TCP 49152 and UDP 49153-49162 are open on all 69; TCP 7500-7501 only on 11 of the 54 (VW, Skoda, SEAT) | Android Auto's `AP_PORT` is 7501 there, 49152 on the other 43. CarPlay has its own five on every train: `card/cp/ports.sh` |
+| firewall | TCP 49152 and UDP 49153-49162 are open on all 69; TCP 7500-7501 only on 11 of the 54 (VW, Skoda, SEAT) | Android Auto's `AP_PORT` is 7501 there, 49152 on the other 43. CarPlay has its own thirteen on every train: `card/cp/ports.sh` |
 
 - The factory rules are what counts: a unit with SSH added differs only by port 22 (Golf).
 - The 18 were read again on 2026-12-27, straight from their images and against the firmware index. **11 have Android Auto and CarPlay, 7 have neither.**
@@ -186,7 +186,7 @@ Only for units whose own CarPlay is already active. Nothing here unlocks it.
   Golf's files. chrzanowy's `MU1367` profile has the very same `btstack` as the Golf, though it hasn't run in a car.
 - `card/cp/start.sh` starts the three programs and is tested in the simulator with stand-ins. **The programs aren't
   in this repo or on the card yet.** Without them the install leaves `cp/` out and CarPlay stays at step 1.
-- Ports: the same on every train, TCP 7510-7514 and UDP 49153-49162 (`PARTS.md`, "Ports"). `card/cp/ports.sh` opens the TCP ones in the car's
+- Ports: the same on every train, TCP 7510-7514 and UDP 7520-7527 (`PARTS.md`, "Ports"). `card/cp/ports.sh` opens them in the car's
   firewall files at the install; they count from the next restart and stay until the uninstall. A new train needs nothing here:
   the script checks that each file has the one known place, and otherwise leaves all of them alone and CarPlay out.
 - **The map in the cockpit** (`cockpit/README.md`): the receiver takes the iPhone's second screen and hands it to the cluster map's player,

@@ -33,6 +33,9 @@ grep -rnE 'sys_cfg_scan_channels' card ./*.c ./*.h | grep -vE '^[^:]*:[0-9]+: *(
 grep -rnE 'pfctl|\$PF ' card | grep -vE ':[0-9]+: *#|pfctl -v -s rules|ports.sh:[0-9]+:(PF=|parses\(\) \{ \$PF -nf|        \$PF -s rules)' && bad "a firewall command: ask first (rule 6)"
 grep -rlE 'pf[^ ]*\.conf' card --include='*.sh' | grep -v '^card/cp/ports\.sh$' && bad "the firewall's files are changed outside card/cp/ports.sh (rule 6)"
 [ "$(sed -n 's/^RULE=.*port \([0-9:]*\) .*/\1/p' card/cp/ports.sh)" = 7510:7514 ] || bad "ports.sh opens other ports than start.sh uses (rule 6)"
+[ "$(sed -n 's/^RULE_UDP=.*port \([0-9:]*\) .*/\1/p' card/cp/ports.sh)" = 7520:7527 ] || bad "ports.sh opens other UDP ports than start.sh uses (rule 6)"
+# the unit hands out 49152 and up to any program: a fixed port of ours there is taken at some starts (#20)
+awk '/^[^#]*echo/ { l = $0; while (match(l, /port[a-z_]* = [0-9]+/)) { p = substr(l, RSTART, RLENGTH); sub(/.* /, "", p); if (p + 0 >= 49152) { print; f = 1 } l = substr(l, RSTART + RLENGTH) } } END { exit !f }' card/cp/start.sh && bad "a fixed port of CarPlay at 49152 or above (rule 6)"
 
 # rule 7: every setting on the page can be set, and has its row in the green menu
 N=0

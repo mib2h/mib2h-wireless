@@ -55,10 +55,12 @@ nothing here has run in a car. "On all" means the name is there, not yet that it
 **Decided 2026-12-28 (owner): the ports are opened by the install and stay open until the uninstall, without a switch.** CarPlay needs
 them, so who doesn't want them doesn't install it.
 
-chrzanowy's receiver wants 5 TCP and 9 UDP ports. UDP 49153-49162 are open on every train; of the TCP ports, two more are open on 10
-trains only. So one set on all: TCP 7510 control, 7511 events, 7512 picture, 7513 the cockpit's map, 7514 data (song, route).
-`card/cp/ports.sh` puts one line into each of the car's firewall files (`/mnt/system/etc/pf*.conf`). That is how the unit's own features do it,
-and it is the same line everywhere: all 67 firmwares have the same four files and the same single place for it. Nothing uses those numbers.
+chrzanowy's receiver wants 5 TCP and 8 UDP ports. One set on every train: TCP 7510 control, 7511 events, 7512 picture, 7513 the cockpit's map, 7514 data (song, route);
+UDP 7520 keep-alive, 7521 timing, 7522 to 7527 sound. Until test5 the UDP ones were 49153 to 49162, which every car leaves open. But the
+unit also hands out numbers from 49152 up to any program: on a `K3342` one of them was taken at most starts, and CarPlay stayed without a
+picture (`errno 248`; found and solved by djfanatix, #20).
+`card/cp/ports.sh` puts two lines into each of the car's firewall files (`/mnt/system/etc/pf*.conf`). That is how the unit's own features do it,
+and they are the same lines everywhere: all 67 firmwares have the same four files and the same single place for it. Nothing uses those numbers.
 Android Auto keeps its port. Not done: all connections over one port (new code in the most delicate place).
 
 Sound also needs the menu part: the unit keeps a sound connection silent until its menu software has granted it (`airplayd/IPC.md`,

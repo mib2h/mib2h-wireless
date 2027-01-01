@@ -132,10 +132,13 @@ sh $D/install.sh > /tmp/out 2>&1; [ $? -eq 0 ] && [ -x $A/cp/start.sh ] && [ -x 
 [ -f $A/cp_on ] && [ ! -f $A/aa_off ] && [ -f $JAR ] && [ `grep -c WirelessCarPlay $L` -eq 1 ] && grep -q '^CarPlay: on' /tmp/out && ok || { bad "a first install: CarPlay on, beside Android Auto"; cat /tmp/out; }
 sh $D/cp_switch.sh > /tmp/out 2>&1; [ $? -eq 0 ] && [ ! -f $A/cp_on ] && ok || { bad "CarPlay switched off"; cat /tmp/out; }
 # our line in the car's firewall: in all four files or in none, backed up, once, and gone again to the byte
-E4=/mnt/system/etc; [ "`grep -c '7510:7514.*# mib2h-wireless$' $E4/pf.conf`$( grep -l mib2h $E4/pf*.conf | wc -l | $T/tr -d ' ')" = 14 ] && [ "`ls $D/backup/firewall.*/ | wc -l | $T/tr -d ' '`" = 4 ] && ok || bad "our line in four files, four backups"
-[ "`awk '/7510:7514/ { getline; print }' $E4/pf.conf`" = 'block in quick on $wlan_if from any to ($wlan_if)' ] && ok || bad "our line stands before the car's own block"
+E4=/mnt/system/etc; [ "`grep -c '7510:7514.*# mib2h-wireless$' $E4/pf.conf`$( grep -l mib2h $E4/pf*.conf | wc -l | $T/tr -d ' ')" = 14 ] && [ "`grep -c 'proto udp.*7520:7527.*# mib2h-wireless$' $E4/pf.conf`" = 1 ] && [ "`ls $D/backup/firewall.*/ | wc -l | $T/tr -d ' '`" = 4 ] && ok || bad "our lines in four files, four backups"
+[ "`awk '/7510:7514/ { getline; getline; print }' $E4/pf.conf`" = 'block in quick on $wlan_if from any to ($wlan_if)' ] && ok || bad "our lines stand before the car's own block"
 sh $A/cp/ports.sh live && bad "not loaded before a restart" || ok; fwload; sh $A/cp/ports.sh live && ok || bad "loaded after a restart"
 cp $E4/pf.conf /tmp/p1; sh $D/cp/ports.sh open /tmp/pb > /tmp/out; $T/cmp -s /tmp/p1 $E4/pf.conf && grep -q already /tmp/out && ok || bad "opening twice"
+# over test5, which had the TCP line alone: the second one joins it, the backup stays the car's own, and it counts from the restart
+for q in $E4/pf*.conf; do grep -v 7520 $q > /tmp/p2; cp /tmp/p2 $q; done; fwload; sh $A/cp/ports.sh live && bad "the TCP line alone counts as open" || ok
+B5=`echo $D/backup/firewall.*`; $T/md5sum $B5/* > /tmp/b0; sh $D/cp/ports.sh open $B5 > /tmp/out; [ $? -eq 0 ] && $T/cmp -s /tmp/p1 $E4/pf.conf && $T/md5sum $B5/* > /tmp/b1 && $T/cmp -s /tmp/b0 /tmp/b1 && ok || { bad "over test5"; cat /tmp/out; }; fwload
 pfsnap() { for q in $E4/pf*; do $T/md5sum $q; done; }
 sh $D/cp/ports.sh close > /dev/null; [ $? -eq 0 ] && for q in $D/backup/firewall.*/*; do $T/cmp -s $q $E4/`basename $q` || echo differs; done > /tmp/pd; [ ! -s /tmp/pd ] && ok || bad "closing gives the files back"
 pfsnap > /tmp/ps0; : > /tmp/sim_pfbad; sh $D/cp/ports.sh open /tmp/pb > /tmp/out; [ $? -ne 0 ] && pfsnap > /tmp/ps1 && $T/cmp -s /tmp/ps0 /tmp/ps1 && ok || bad "a line the firewall's program refuses: nothing changes"; rm /tmp/sim_pfbad
@@ -182,8 +185,8 @@ grep -q secret88 /tmp/out $R/* /tmp/wcp.status 2>/dev/null && bad "password seen
 grep -q secret88 /tmp/seen_airplayd /tmp/seen_wlcp-bonjour && bad "password where it is not needed" || ok
 # only ports the car's firewall lets through
 P=`sed -n 's/^\(listen_port\|event_port\|screen_port\) = //p' /tmp/seen_airplayd`; [ "`echo $P`" = "7510 7511 7512" ] && ok || bad "TCP ports: $P"
-for v in `sed -n 's/^\(keepalive_port\|timing_port\|audio_port_base\) = //p' /tmp/seen_airplayd`; do [ $v -ge 49153 ] && [ $((v + 5)) -le 49162 ] && ok || bad "UDP port $v"; done
-for v in `sed -n 's/^\([a-z_]*_port\|port\|start_port\) = //p' /tmp/seen_airplayd /tmp/seen_wlcpd /tmp/seen_wlcp-bonjour`; do case $v in 751[0-4]|4915[34]) ok ;; *) bad "port $v is not one of ours" ;; esac; done
+for v in `sed -n 's/^\(keepalive_port\|timing_port\|audio_port_base\) = //p' /tmp/seen_airplayd`; do [ $v -ge 7520 ] && [ $v -le 7522 ] && ok || bad "UDP port $v"; done
+for v in `sed -n 's/^\([a-z_]*_port\|port\|start_port\) = //p' /tmp/seen_airplayd /tmp/seen_wlcpd /tmp/seen_wlcp-bonjour`; do case $v in 751[0-4]|752[01]) ok ;; *) bad "port $v is not one of ours" ;; esac; done
 [ ! -f /tmp/sim_pfcalls ] && ok || { bad "a firewall command that changes something"; cat /tmp/sim_pfcalls; }
 # the cockpit's map: only with the cluster map installed and its CarPlay map on, with that one's own numbers
 grep -q '^cluster_enable = no$' /tmp/seen_airplayd && ! grep -q '^alt_enable' /tmp/seen_airplayd && [ ! -f /tmp/cm_runs ] && ok || bad "no cluster map: no cockpit part"

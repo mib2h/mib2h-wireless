@@ -225,9 +225,9 @@ What keeps it safe:
 - After three starts without Android Auto it stops until the next restart. Stop only unplugs the virtual phone; the driver is never unloaded from the running unit.
 - Android Auto changes no firewall rule. It listens on a port the firewall already allows from the hotspot: 7501 on 11 of the VW, Skoda and
   SEAT trains, 49152 on the other 44 (`AP_PORT` in `card/units/`).
-- **CarPlay needs five ports more, TCP 7510 to 7514.** On its 18 trains the install adds one line for them to each of the car's four firewall
-  files, the way the unit's own features have theirs. Only devices on the car's own hotspot get through. The line stays until you
-  uninstall, which takes out just that line; the files are backed up to the card first. It counts after a restart.
+- **CarPlay needs ports of its own: TCP 7510 to 7514 and UDP 7520 to 7527.** On its 18 trains the install adds two lines for them to each of the
+  car's four firewall files, the way the unit's own features have theirs. Only devices on the car's own hotspot get through. The lines stay until
+  you uninstall, which takes out just those two; the files are backed up to the card first. It counts after a restart.
 - The hotspot's name and password are never logged.
 
 ## If the menu does not come up

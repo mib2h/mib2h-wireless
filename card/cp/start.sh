@@ -4,8 +4,8 @@
 #   wlcpd         the talk over Bluetooth (in place of our wcp_bt of step 1)
 #   airplayd      the receiver: pairing, picture, sound, microphone, touch
 #   wlcp-bonjour  says on the hotspot where the receiver is
-# Ports, the same on every train: TCP 7510 to 7514 (our line in the car's firewall, ports.sh) and UDP 49153 to
-# 49162, which the car's firewall leaves open. Android Auto and CarPlay both wait and the first phone wins: first_phone.h.
+# Ports, the same on every train: TCP 7510 to 7514 and UDP 7520 to 7527 (our lines in the car's firewall, ports.sh),
+# all below 49152, where the unit takes the numbers it hands out itself. Android Auto and CarPlay both wait and the first phone wins: first_phone.h.
 # With the cluster map (mib2h-cluster-map) installed and its CarPlay map on, the iPhone also sends the cockpit's
 # map. The receiver hands it over as CarPlay over the cable does, so the cluster map's settings count for both.
 # One program ends: all are stopped, and no iPhone is taken until a restart.
@@ -126,7 +126,7 @@ who() { echo "name = MIB2H Wireless"; }
 {   who; echo "model = MIB2H"; echo "manufacturer = mib2h-wireless"; echo "device_id = $ID"; echo "bt_id = $BT"
     echo "source_version = 950.7.1"; echo "listen_if = $AP_IF"; echo "wired_ipod_dev = /tmp/wcp.hold"
     echo "listen_port = 7510"; echo "event_port = 7511"; echo "screen_port = 7512"; echo "alt_screen_port = 7513"; echo "data_port = 7514"
-    echo "keepalive_port = 49153"; echo "timing_port = 49154"; echo "audio_port_base = 49155"
+    echo "keepalive_port = 7520"; echo "timing_port = 7521"; echo "audio_port_base = 7522"      # sound: 7522 to 7527
     echo "main_width = $CP_WIDTH"; echo "main_height = $CP_HEIGHT"; echo "main_width_mm = $CP_WIDTH_MM"; echo "main_height_mm = $CP_HEIGHT_MM"
     echo "main_primary_input = 1"; echo "main_features = 8"; echo "hid_knob = no"; echo "keyframe_min_ms = 100"
     echo "video_backend = nvss"; echo "video_dmdt = yes"; echo "request_ui_on_record = yes"
