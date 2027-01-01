@@ -19,10 +19,10 @@ import org.osgi.framework.ServiceRegistration;
 /** Step 3: a CarPlay service that plays nothing. It writes down what the menu asks for, so we know what each brand wants.
  *  The values are read by name: the oldest menus lack two of them. */
 final class Look implements DSICarplay {
-    private static final int SOUND = 1, SCREEN = 2, PHONE_HAS_IT = 2;
+    private static final int SOUND = 1, SCREEN = 2, CAR_HAS_IT = 1, PHONE_HAS_IT = 2, MUSIC = 2;
     private ServiceRegistration here;
     private volatile DSICarplayListener menu;
-    private volatile int showIn = -1;
+    private volatile int step = -1;
 
     void come(BundleContext c) {
         if (here != null) return;
@@ -77,12 +77,24 @@ final class Look implements DSICarplay {
 
     private static Object two(int a, int b) { return new int[] { a, b }; }
 
-    /** Every two seconds. A little after the start the phone has screen and sound, as a real one says it. */
-    void tick() {
+    /** Every two seconds. In the order of a real session: first the car has screen and sound, then the phone. The menu opens
+     *  its CarPlay screen on the change from car to phone, so "the phone has it" alone shows nothing.
+     *  @return true once, when the menu has started CarPlay: the phone list must now say "started" */
+    boolean tick() {
         DSICarplayListener m = menu;
-        if (m == null || showIn < 0 || showIn-- > 0) return;
-        Part.log("carplay: the phone has the screen and the sound");
-        m.updateMode(new Resource[] { new Resource(SCREEN, PHONE_HAS_IT), new Resource(SOUND, PHONE_HAS_IT) },
+        if (m == null || step < 0) return false;
+        step++;
+        if (step == 1) return true;
+        if (step == 2) owners(m, CAR_HAS_IT, CAR_HAS_IT);
+        else if (step == 3) owners(m, PHONE_HAS_IT, CAR_HAS_IT);
+        else if (step == 5) { owners(m, PHONE_HAS_IT, PHONE_HAS_IT); m.updateMainAudioType(MUSIC, 1); step = -1; }
+        return false;
+    }
+
+    private static void owners(DSICarplayListener m, int screen, int sound) {
+        Part.log((screen == PHONE_HAS_IT ? "carplay: screen phone, sound " : "carplay: screen car, sound ").concat(
+            sound == PHONE_HAS_IT ? "phone" : "car"));
+        m.updateMode(new Resource[] { new Resource(SCREEN, screen), new Resource(SOUND, sound) },
             new AppState[] { new AppState(1, 0, 0), new AppState(2, 0, 0), new AppState(3, 0, 1) }, 1);
     }
 
@@ -91,7 +103,7 @@ final class Look implements DSICarplay {
         if (l instanceof DSICarplayListener) menu = (DSICarplayListener) l;
     }
 
-    public void startService(ServiceConfiguration c) { said("start", c); showIn = 1; }
+    public void startService(ServiceConfiguration c) { said("start", c); step = 0; }
     public void postButtonEvent(int button, int state) { said("button, state", two(button, state)); }
     public void postTouchEvent(int a, int b, TouchEvent[] t) { said("touch", t); }
     public void postRotaryEvent(int n) { said("knob", new Integer(n)); }

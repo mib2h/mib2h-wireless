@@ -54,7 +54,7 @@ public final class Part implements BundleActivator, Runnable {
                 String phone = firstLine(PHONE);
                 if (phone != null) carplay.come(context);
                 phones.phone(phone);
-                carplay.tick();
+                if (carplay.tick()) phones.state(Phones.STARTED);
                 if (phone == null) carplay.go();
             } catch (Throwable e) {
                 faults++;

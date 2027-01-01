@@ -114,8 +114,7 @@ final class Phones implements DSISmartphoneIntegration, DSISmartphoneIntegration
     public void connectDevice(int id, int method) {
         Part.log(new StringBuffer("connect ").append(id == OUR_ID ? "ours" : "theirs").append(" method ").append(method).toString());
         if (id != OUR_ID) { if (factory != null) factory.connectDevice(id, method); return; }
-        state(STARTED);
-        state(CONNECTED);
+        state(CONNECTED);   // the menu now starts CarPlay; only "started" after that makes the phone the active one (Part.run)
     }
     public void disconnectDevice(int id) {
         Part.log(id == OUR_ID ? "disconnect ours" : "disconnect theirs");
