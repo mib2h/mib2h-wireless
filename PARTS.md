@@ -73,7 +73,7 @@ open the iAP2 channel (REFERENCES.md, "Who starts"). In three saved starts with 
 
 - Taken from chrzanowy `bthook/` ("Client open", GPL-3.0-or-later): the question for the iPhone's service, reading the answer, the layouts, what each status means.
 - Ours: no phone is stored, each connected one is asked in turn; Android Auto's phone is left alone; the crash mark outlives the start and is a count.
-- Five places in `btstack`, found by shape (`tools/make_calls.py`, `btcalls_auto.h`): in 48 of 62 `btstack` files, among them all 18 trains
+- Five places in `btstack`, found by shape (`tools/make_calls.py`, `btcalls_auto.h`): in 49 of 63 `btstack` files, among them all 19 trains
   with a picture. For `P3659` they are the very addresses chrzanowy found in another firmware of that kind. A `btstack` without an entry works as before: the iPhone starts.
 - The receiver's request `/ramdisk/wlcp/bt-reopen` (session ended, or back from the cable) is answered: a new round for a phone that is still connected, with chrzanowy's
   limits (one in 60 s, two for each connection). Not taken: dialling a phone whose Bluetooth has gone ("page"), which is off by default there and has no car behind it.

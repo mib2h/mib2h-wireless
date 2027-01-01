@@ -141,7 +141,7 @@ Several of them sign in with an Apple certificate the user has to bring, or with
 
 ### Their faults, and whether we get them (issues read 2027-01-01)
 
-About 1,200 issues in 24 projects, closed ones first; some 90 read in full. "Ours" was checked in our source, not in a car, unless it says so.
+About 1,200 issues in 24 projects, closed ones first; the question and the last answers of some 90. "Ours" was checked in our source, not in a car, unless it says so.
 
 | Fault there | Ours |
 |---|---|

@@ -48,7 +48,7 @@ PICTURE = {}
 for size, trains in {
     (1264, 640, 206, 104): "CN_VW48X_P0841 CN_VW48X_P1102 ER_SKG13_P4518 ER_SKG13_P4526 ER_VWG13_K4525 ER_VWG13_P4521 "
                           "US_VWG13_P3659",
-    (800, 480, 174, 104): "ER_SEG11_K4522 ER_SEG11_P4193 ER_SEG11_P4517 ER_SEG11_P4709",
+    (800, 480, 174, 104): "ER_SEG11_K4522 ER_SEG11_P4193 ER_SEG11_P4517 ER_SEG11_P4708 ER_SEG11_P4709",
     (800, 480, 174, 105): "CN_VW48X_P0627 ER_SEG11_P3302 ER_SKG11_K3333 ER_SKG11_K3343 ER_VWG11_K3332 ER_VWG11_K3342 "
                           "ER_VWG11_P3301",
 }.items():
@@ -62,10 +62,10 @@ OTHER_NAMES = {"MHI2_ER_AUG22_K3346": ["MHI2_ER_AUG22_K3344"]}
 
 
 # CarPlay's menu part (menu/): which build fits. The ports are ours on every train (card/cp/ports.sh); the
-# class it replaces and the 20 it relies on were compared in all 18 trains that have them (menu/README.md).
+# class it replaces and the 20 it relies on were compared in all 19 trains that have them (menu/README.md).
 MENU = {}
 for build, trains in {
-    "eu": "CN_VW48X_P0841 CN_VW48X_P1102 ER_SEG11_K4522 ER_SEG11_P4193 ER_SEG11_P4517 ER_SEG11_P4709 ER_SKG13_P4518 "
+    "eu": "CN_VW48X_P0841 CN_VW48X_P1102 ER_SEG11_K4522 ER_SEG11_P4193 ER_SEG11_P4517 ER_SEG11_P4708 ER_SEG11_P4709 ER_SKG13_P4518 "
           "ER_SKG13_P4526 ER_VWG13_K4525 ER_VWG13_P4521",
     "us": "US_VWG13_P3659",
     "old": "CN_VW48X_P0627 ER_SEG11_P3302 ER_SKG11_K3333 ER_SKG11_K3343 ER_VWG11_K3332 ER_VWG11_K3342 ER_VWG11_P3301",

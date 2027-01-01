@@ -18,11 +18,12 @@ the menu part contains one patched class of the unit's software, and programs do
 ## Which trains
 
 `menu/trains.json`: the replaced class (`HsmTarget`) and the 20 classes it relies on, compared in all 17 VW, Skoda and SEAT trains we had then. `K4525`
-has the same `lsd.jxe` as P4521, and `P4512` is the firmware chrzanowy wrote it for; its build is the same `eu` one (2026-12-29).
+has the same `lsd.jxe` as P4521, and `P4512` is the firmware chrzanowy wrote it for; its build is the same `eu` one (2026-12-29). `P4708`: all
+203 CarPlay and phone classes are the ones of `P4709` (2027-01-01).
 
 | Build | Trains | On the card |
 |---|---|---|
-| `eu` | P4521, K4525, P4512, P4518, P4526, K4522, P4193, P4517, P4709, P0841, P1102 | yes |
+| `eu` | P4521, K4525, P4512, P4518, P4526, K4522, P4193, P4517, P4708, P4709, P0841, P1102 | yes |
 | `us` | P3659 | yes |
 | `old` | P0627, P3301, P3302, K3332, K3333, K3342, K3343 | yes |
 

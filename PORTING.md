@@ -43,9 +43,9 @@ When we have a train's `lsd.jxe` and nothing else, `card/units/<train>.menu` add
 What makes it safe on a unit nobody has tried: the install compares the train and the size of `btstack`, the start
 compares the size of `io-usb`, and the library compares the code at all six addresses before it does anything.
 
-## How far it goes (69 MHI2 firmwares)
+## How far it goes (70 MHI2 firmwares)
 
-**54 of 69 pass every check, 15 don't** (2026-12-29, with `K4525`, whose `btstack`, `io-usb` and `lsd.jxe` are the Golf's byte for byte). The card names 55 trains: `K3344` is
+**55 of 70 pass every check, 15 don't** (2026-12-29; `P4708` joined 2027-01-01, with `K4525`, whose `btstack`, `io-usb` and `lsd.jxe` are the Golf's byte for byte). The card names 56 trains: `K3344` is
 `K3346` under another name, every file of the two update packages is the same.
 
 | | Found | |
@@ -195,10 +195,10 @@ Only for units whose own CarPlay is already active. Nothing here unlocks it.
   exactly as CarPlay over the cable does. Size, free area and view come from what the cluster map's installer wrote.
 - **The first phone wins** (`first_phone.h`, 2026-12-28, not yet car-tested): both want the unit's one screen and sound, so the library in
   btstack, which makes both offers, lets one through at a time. Nothing in it depends on the train. CarPlay refuses while the cable's CarPlay runs or another wireless CarPlay is installed.
-- **Which trains:** the 18 VW, Skoda and SEAT ones with a menu part (`CP_MENU`: `eu`, `us` or `old`). The other 37, Audi and Porsche, have another
+- **Which trains:** the 19 VW, Skoda and SEAT ones with a menu part (`CP_MENU`: `eu`, `us` or `old`). The other 37, Audi and Porsche, have another
   CarPlay class in their menu software and need a menu part of their own: the next step. Ports, receiver and the cockpit's map are the same there.
 - First test: picture only. No sound, no touch. A train needs `CP_WIDTH`, `CP_HEIGHT` and the same in mm in its `.conf`.
-- **Picture size** (2026-12-26): 18 VW, Skoda and SEAT trains have it, read from the menu software (`make_units.py`, `PICTURE`): what it
+- **Picture size** (2026-12-26): 19 VW, Skoda and SEAT trains have it, read from the menu software (`make_units.py`, `PICTURE`): what it
   hands to the factory CarPlay in `ASLHandler.sendStartService`. 1264x640 is 206 x 104 mm, 800x480 is 174 x 104 or 105 mm. The US
   `P3659` takes 16 pixels off the 1280 of its layout. A 6.5" screen would be 141 x 84 mm: not told apart yet. Audi: not read yet.
 - What must stay with the programs: "Based on LIVI by Lasse Heitgres", UxPlay's `timing.c` (LGPL-2.1), libsodium (ISC),

@@ -119,7 +119,7 @@ for f in card/units/*.conf; do
     M=$(sed -n 's/^CP_MENU=//p' "$f"); Z=$(sed -n 's/^LSD_SIZE=//p' "$f")
     case "$M:$Z" in :) ;; eu:[45][0-9][0-9][0-9][0-9][0-9][0-9][0-9]|us:5[0-9][0-9][0-9][0-9][0-9][0-9][0-9]|old:[45][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) ;; *) bad "$f: CP_MENU and LSD_SIZE go together (rule 13)" ;; esac
 done
-[ "$(grep -l '^CP_MENU=' card/units/*.conf | wc -l | sed 's/ //g')" = 18 ] || bad "18 trains have a menu part: change menu/README.md and the README too (rule 13)"
+[ "$(grep -l '^CP_MENU=' card/units/*.conf | wc -l | sed 's/ //g')" = 19 ] || bad "19 trains have a menu part: change menu/README.md and the README too (rule 13)"
 for f in scripts/lsd_jar.sh tests/lsd_jar_test.sh; do
     r=../mibtoolbox/release/repo; if [ -f "$r/$f" ] && ! cmp -s "$r/$f" "$f"; then echo "NOTE: $f differs from $r"; fi
 done

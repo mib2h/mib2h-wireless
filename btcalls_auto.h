@@ -1,5 +1,5 @@
 /* Written by tools/make_calls.py from factory firmware. Don't edit. */
-    { 0x117be8, 0x277a30, {      /* P4521 and 8 more */
+    { 0x117be8, 0x277a30, {      /* P4521 and 9 more */
         [C_QUERY] = { 0x1d0c20, { 0xe92d4070, 0xe2716001, 0x33a06000, 0xe1a04000 } },
         [C_PARSE] = { 0x1d0228, { 0xe92d4ff0, 0xe1a04000, 0xe24dd06c, 0xe59f59d4 } },
         [C_OPEN] = { 0x2774dc, { 0xe92d47f0, 0xe2508000, 0xe59f44cc, 0xe24dd020 } },

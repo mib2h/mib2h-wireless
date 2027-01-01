@@ -355,7 +355,7 @@ for f in $C/*.conf; do
         else [ ! -d $A/cp ] && [ ! -f $A/cp_on ] && ok || bad "$t: no picture there"; fi; fi
     sh $D/uninstall.sh > /tmp/out 2>&1; is /tmp/s0 && ok || bad "$t: uninstall gives back the unit"; $T/cmp -s $B $D/backup/btstack.$t && [ ! -d $A ] && [ ! -f $B.aabt-factory ] && ok || { bad "$TRAIN_NOW uninstalls"; cat /tmp/out; }
 done
-[ $N -ge 55 ] && ok || bad "only $N trains on the card"
+[ $N -ge 56 ] && ok || bad "only $N trains on the card"
 if [ "${2:-1}" = 1 ]; then
 # an Audi A3 in full: switched on by hand, listens on the port its firewall opens
 TRAIN_NOW=MHI2_ER_AU37x_P5089_1; SIZE=1846756; unit; helper; sh $D/install.sh > /dev/null 2>&1
@@ -374,7 +374,7 @@ TRAIN_NOW=MHI2_ER_VWG11_K2158_1; SIZE=1762919; refused "a train that is not on t
 TRAIN_NOW=MHI2_ER_AU37x_P50891_1; SIZE=1846756; refused "a longer number is another train"
 TRAIN_NOW=MHI2_ER_AU37x_P5089_1; SIZE=1846757; refused "another build of a known train"; [ ! -f $D/unit_check.txt ] && ok || bad "a train we know is never asked for"
 # a train nobody here has the firmware of (unit_conf.sh). The check is an ARM program: it can't run here, then stand-ins that answer
-TRAIN_NOW=MHI2_ER_SEG11_P4708_1; SIZE=1846500; Y=/tmp/unit_yes; X=MHI2_ER_SEG11_P4708
+TRAIN_NOW=MHI2_ER_SEG11_P4705_1; SIZE=1846500; Y=/tmp/unit_yes; X=MHI2_ER_SEG11_P4705
 { echo "# Checked on the unit itself (wlaa_unit): the same programs as the test."; sed -n '/^TRAIN=/,/^STA_IF=/p' $C/MHI2_ER_VWG13_P4521.conf | sed "s/MHI2_ER_VWG13_P4521/$X/; s/=1846503/=1846500/; s/^TESTED=.*/TESTED=no/"; } > $Y
 says() { { echo '#!/bin/sh'; echo 'echo "$0 $*" >> /tmp/unit_asked'; cat; } > $D/wlaa_unit; chmod 755 $D/wlaa_unit; rm -f /tmp/unit_asked; }
 refused "the check does not run"; grep -q "did not run on this unit" /tmp/out && grep -q "Not supported yet: $TRAIN_NOW" /tmp/out && [ ! -f $D/units/$X.conf ] && ok || { bad "says why"; cat /tmp/out; }
@@ -399,17 +399,17 @@ unit; echo "sed 's/=1846500/=1846400/' $Y" | says; snap > /tmp/s2; sh $D/install
 check() { snap | grep -v aabt.esd > /tmp/s2; cp "$D/to only check your unit, move this file up one folder/CHECK.txt" $D/; ready; snap > /tmp/now; $T/cmp -s /tmp/s2 /tmp/now && grep -q "$1" $D/update_result.txt && grep -q "Nothing was installed" $D/update_result.txt && ! grep -q "AABT_OK\|NOT INSTALLED" $D/update_result.txt && ok || { bad "check only: $1"; cat $D/update_result.txt; $T/diff /tmp/s2 /tmp/now; }; }
 unit; echo "cat $Y" | says; check "CHECK: YES"; grep -q "^Unit: $TRAIN_NOW" $D/update_result.txt && grep -q "^Safety net: it fits" $D/update_result.txt && grep -q "please send us" $D/update_result.txt && ok || bad "asks for the answer of a new train"
 unit; echo "echo 'no: other hotspot'; exit 1" | says; check "CHECK: NO"; grep -q "^no: other hotspot" $D/update_result.txt && ok || bad "what differs"
-TRAIN_NOW=MHI2_ER_VWG13_P4521_2; SIZE=1846503; unit; sed 's/MHI2_ER_SEG11_P4708/MHI2_ER_VWG13_P4521/; s/=1846500/=1846503/' $Y > /tmp/unit_yes1; echo "cat /tmp/unit_yes1" | says; check "CHECK: YES"; ! grep -q "please send us" $D/update_result.txt && $T/cmp -s $C/MHI2_ER_VWG13_P4521.conf $D/units/MHI2_ER_VWG13_P4521.conf && ok || bad "a train we know keeps its own file"
+TRAIN_NOW=MHI2_ER_VWG13_P4521_2; SIZE=1846503; unit; sed 's/MHI2_ER_SEG11_P4705/MHI2_ER_VWG13_P4521/; s/=1846500/=1846503/' $Y > /tmp/unit_yes1; echo "cat /tmp/unit_yes1" | says; check "CHECK: YES"; ! grep -q "please send us" $D/update_result.txt && $T/cmp -s $C/MHI2_ER_VWG13_P4521.conf $D/units/MHI2_ER_VWG13_P4521.conf && ok || bad "a train we know keeps its own file"
 rm "$D/CHECK.txt"; ready; grep -q AABT_OK $D/update_result.txt && ok || bad "without CHECK.txt it installs"; sh $D/uninstall.sh > /dev/null 2>&1
 # a Delphi train we have no firmware of: the check may say yes, nothing is installed all the same, and CHECK.txt doesn't promise it
-TRAIN_NOW=MHS2_ER_AU_P9999_1; SIZE=1846500; sed 's/MHI2_ER_SEG11_P4708/MHS2_ER_AU_P9999/' $Y > /tmp/unit_yes2
+TRAIN_NOW=MHS2_ER_AU_P9999_1; SIZE=1846500; sed 's/MHI2_ER_SEG11_P4705/MHS2_ER_AU_P9999/' $Y > /tmp/unit_yes2
 unit; echo "cat /tmp/unit_yes2" | says; snap > /tmp/s2; sh $D/install.sh > /tmp/out 2>&1; [ $? -ne 0 ] && is /tmp/s2 && [ -f /tmp/unit_asked ] && grep -q "^Not installed: $TRAIN_NOW is a Delphi unit" /tmp/out && ok || { bad "an unknown Delphi train: asked, never installed"; cat /tmp/out; }
 unit; echo "cat /tmp/unit_yes2" | says; check "CHECK: YES"; grep -q "does not install on it" $D/update_result.txt && ! grep -q "can be used here\|To install, move" $D/update_result.txt && ok || { bad "check only, Delphi: no promise"; cat $D/update_result.txt; }
-TRAIN_NOW=MHI2_ER_SEG11_P4708_1; SIZE=1846500
+TRAIN_NOW=MHI2_ER_SEG11_P4705_1; SIZE=1846500
 unit; helper; echo "cat $Y" | says; sh $D/status.sh > /tmp/out 2>&1; grep -q "^unit check (0): # Checked on the unit itself" /tmp/out && [ -f $D/unit_check.txt ] && ok || { bad "status shows the check"; cat /tmp/out; }
 # P4512: its menu software was read (units/*.menu), its programs are asked for on the unit. A yes gives it everything
 if [ -d $D/cp/menu ] && [ -d $D/settings ]; then
-TRAIN_NOW=MHI2_ER_VWG13_P4512_2; X=MHI2_ER_VWG13_P4512; M=$C/$X.menu; L=/mnt/app/eso/hmi/lsd; sed "s/MHI2_ER_SEG11_P4708/$X/" $Y > /tmp/unit_yes2; cat /tmp/unit_yes2 $M > /tmp/unit_all
+TRAIN_NOW=MHI2_ER_VWG13_P4512_2; X=MHI2_ER_VWG13_P4512; M=$C/$X.menu; L=/mnt/app/eso/hmi/lsd; sed "s/MHI2_ER_SEG11_P4705/$X/" $Y > /tmp/unit_yes2; cat /tmp/unit_yes2 $M > /tmp/unit_all
 own() { unit; lsdsize $1; helper; cp $L/lsd.sh /tmp/lsd0; echo "cat /tmp/unit_yes2" | says; }
 own `val LSD_SIZE $M`; sh $D/install.sh > /tmp/out 2>&1; [ $? -eq 0 ] && $T/cmp -s /tmp/unit_all $A/unit.conf && [ -f $A/cp_on ] && [ ! -f $A/aa_off ] && [ -f $A/autostart ] && $T/cmp -s $D/cp/menu/eu.jar $A/cp/menu.jar && grep -q WirelessCarPlay $L/lsd.sh && ok || { bad "P4512: CarPlay on"; cat /tmp/out; }
 [ "`cat $L/mibsettings/BY_WIRELESS`" = vw ] && $T/cmp -s $D/settings/vw/MibSettings.jar $L/jars/MibSettings.jar && [ `grep -l '# mib2h-wireless$' /mnt/system/etc/pf*.conf | wc -l` -eq 4 ] && ok || { bad "P4512: the page, and CarPlay's ports"; cat /tmp/out $D/install.log; }
