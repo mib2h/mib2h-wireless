@@ -39,6 +39,7 @@ public final class Part implements BundleActivator, Runnable {
 
     public void run() {
         Phones phones = new Phones(context);
+        Look carplay = new Look();
         String before = "";
         int faults = 0;
         for (int i = 0; !stopped && faults < 5; i++) {
@@ -50,7 +51,11 @@ public final class Part implements BundleActivator, Runnable {
                         log(now);
                     }
                 }
-                phones.phone(firstLine(PHONE));
+                String phone = firstLine(PHONE);
+                if (phone != null) carplay.come(context);
+                phones.phone(phone);
+                carplay.tick();
+                if (phone == null) carplay.go();
             } catch (Throwable e) {
                 faults++;
                 fault("run", e);

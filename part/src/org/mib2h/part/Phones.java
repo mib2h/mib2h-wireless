@@ -7,6 +7,7 @@ import org.dsi.ifc.smartphoneintegration.DSISmartphoneIntegrationListener;
 import org.dsi.ifc.smartphoneintegration.Device;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceReference;
+import org.osgi.framework.ServiceRegistration;
 
 /** The phone list the menu sees: everything of the factory's phone service, and our wireless phone added to it.
  *  Put in front of the factory's service when the first wireless phone comes, and left there until the unit restarts: a menu that
@@ -25,31 +26,41 @@ final class Phones implements DSISmartphoneIntegration, DSISmartphoneIntegration
     private Device[] theirs = new Device[0];
     private int valid = 1;
     private String name;
-    private boolean inFront;
+    private ServiceReference factoryAt;
+    private ServiceRegistration here;
 
     Phones(BundleContext c) {
         context = c;
     }
 
-    /** Our phone is there (its name), or gone (null). */
+    /** Our phone is there (its name), or gone (null). Asked every two seconds. */
     void phone(String n) throws Exception {
-        if (n == null ? name == null : n.equals(name)) return;
-        synchronized (this) { name = n; }
-        Part.log(n == null ? "wireless phone gone" : "wireless phone there");
-        if (n != null && !inFront) {
-            inFront = true;
-            ServiceReference[] r = context.getServiceReferences(Part.PHONES, null);
-            if (r != null && r.length > 0) factory = (DSISmartphoneIntegration) context.getService(r[r.length - 1]);
-            Hashtable p = new Hashtable();
-            p.put("DEVICE_NAME", Part.PHONES);
-            p.put("DEVICE_INSTANCE", new Integer(0));
-            p.put("MIB2H", "1");
-            context.registerService(Part.PHONES, this, p);
-            Part.log(factory == null ? "in front, no factory service" : "in front of the factory service");
-        } else {
-            publish();
+        boolean news = n == null ? name != null : !n.equals(name);
+        if (news) {
+            synchronized (this) { name = n; }
+            Part.log(n == null ? "wireless phone gone" : "wireless phone there");
         }
-        if (n == null) state(DISCONNECTED);
+        if (n != null) inFront();
+        if (news) publish();
+        if (news && n == null) state(DISCONNECTED);
+    }
+
+    /** The menu takes the phone service that came last, and the factory's comes only when the menu's phone section starts. So ours
+     *  goes in when the factory's is there, and again should the factory's ever come anew. */
+    private void inFront() throws Exception {
+        ServiceReference[] r = context.getServiceReferences(Part.PHONES, null);
+        ServiceReference f = null;
+        for (int i = 0; r != null && i < r.length; i++) if (r[i].getProperty("MIB2H") == null) f = r[i];
+        if (f == null || f == factoryAt) return;
+        factoryAt = f;
+        if (here != null) here.unregister();
+        factory = (DSISmartphoneIntegration) context.getService(f);
+        Hashtable p = new Hashtable();
+        p.put("DEVICE_NAME", Part.PHONES);
+        p.put("DEVICE_INSTANCE", new Integer(0));
+        p.put("MIB2H", "1");
+        Part.log("going in front of the factory's phone service");
+        here = context.registerService(Part.PHONES, this, p);
     }
 
     void state(int s) {
@@ -84,17 +95,17 @@ final class Phones implements DSISmartphoneIntegration, DSISmartphoneIntegration
     // what the menu asks
     public void setNotification(int[] a, DSIListener l) {
         DSIListener us = take("the menu listens (list):", l);
-        if (factory != null) factory.setNotification(a, us); else updateSWaPStatus(2, 1);
+        if (factory != null) factory.setNotification(a, us);
         publish();
     }
     public void setNotification(int a, DSIListener l) {
         DSIListener us = take("the menu listens (".concat(String.valueOf(a)).concat("):"), l);
-        if (factory != null) factory.setNotification(a, us); else updateSWaPStatus(2, 1);
+        if (factory != null) factory.setNotification(a, us);
         publish();
     }
     public void setNotification(DSIListener l) {
         DSIListener us = take("the menu listens (all):", l);
-        if (factory != null) factory.setNotification(us); else updateSWaPStatus(2, 1);
+        if (factory != null) factory.setNotification(us);
         publish();
     }
     public void clearNotification(int[] a, DSIListener l) { if (factory != null) factory.clearNotification(a, l == menu ? this : l); }
@@ -103,6 +114,7 @@ final class Phones implements DSISmartphoneIntegration, DSISmartphoneIntegration
     public void connectDevice(int id, int method) {
         Part.log(new StringBuffer("connect ").append(id == OUR_ID ? "ours" : "theirs").append(" method ").append(method).toString());
         if (id != OUR_ID) { if (factory != null) factory.connectDevice(id, method); return; }
+        state(STARTED);
         state(CONNECTED);
     }
     public void disconnectDevice(int id) {
