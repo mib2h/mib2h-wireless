@@ -56,6 +56,24 @@ for size, trains in {
         PICTURE["MHI2_" + name] = size
 
 
+# Audi and Porsche: size, place on the screen (x, y) and mm, from each menu's own EvoTMConfiguration or TerminalModeConfigurationImpl
+# (the firmware index, ports/screens.tsv). K1006, K3324 and K5512 have the same class, byte for byte, as K3663, K3341 and P5107.
+# By car, and a card cannot tell: an R8 has y 95, a Bentley 174 x 104 mm, a right-hand drive Porsche of the POG24 kind x 506.
+# K3331 names no mm: those of P5099, the same car with the same picture.
+OWN = {}
+for size, trains in {
+    (1024, 480, 188, 88, 0, 0): "CN_AUG22_K0730 ER_AU276_P5088 ER_AUG22_K3344 ER_AUG22_K3346 ER_AUG22_P3241 US_AU276_P5083 US_AUG22_K3345 US_AUG22_K3347",
+    (1024, 480, 152, 91, 0, 0): "US_AU62X_K2569 US_AU62X_K2588",
+    (800, 480, 152, 91, 0, 0): "ER_AU37X_P4203 ER_AU37X_P5089 US_AU37X_K5512 US_AU37X_P4219 US_AU37X_P5107 ER_AU57X_K2570 ER_AU57X_K2589 "
+                               "CN_POG11_K0816 ER_POG11_K4185 ER_POG11_K5126 US_POG11_K5186",
+    (780, 468, 174, 105, 20, 5): "CN_AU57X_K1006 ER_AU57X_K3663 ER_AU57X_P3634 US_AU57X_K3324 US_AU57X_K3341",
+    (720, 360, 145, 73, 360, 105): "ER_AU43X_P5098 ER_AU62X_K3331 ER_AU62X_P5099 US_AU43X_P5124 US_AU43X_P5180 US_AU62X_P5125 US_AU62X_P5181",
+    (800, 480, 162, 97, 134, 55): "ER_POG24_K4196 ER_POG24_K4224 ER_POG24_K5137 US_POG24_K5136",
+}.items():
+    for name in trains.split():
+        OWN["MHI2_" + name] = size
+
+
 # One firmware under two names: every file of the two update packages is the same (compared 2026-12-29). The second name
 # gets the first one's facts.
 OTHER_NAMES = {"MHI2_ER_AUG22_K3346": ["MHI2_ER_AUG22_K3344"]}
@@ -75,6 +93,8 @@ for build, trains in {
 
 
 def menu(train, port, lsd):
+    if train in OWN:       # our own part (part/): it replaces no class, so the size of lsd.jxe says nothing
+        return "CP_MENU=own\n"
     if train not in MENU:
         return ""
     assert lsd, "%s: size of lsd.jxe not found" % train
@@ -82,6 +102,9 @@ def menu(train, port, lsd):
 
 
 def picture(train):
+    if train in OWN:
+        return ("CP_WIDTH=%d\nCP_HEIGHT=%d\nCP_WIDTH_MM=%d\nCP_HEIGHT_MM=%d\nCP_X=%d\nCP_Y=%d\n" % OWN[train]
+                + ("CP_TOUCH=yes\n" if "_POG" in train else ""))
     if train not in PICTURE:
         return ""
     return "CP_WIDTH=%d\nCP_HEIGHT=%d\nCP_WIDTH_MM=%d\nCP_HEIGHT_MM=%d\n" % PICTURE[train]

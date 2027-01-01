@@ -1,6 +1,6 @@
 #!/bin/sh
 # Our own part of the unit's menu program: on | off | state
-#   menu_part.sh on <Mib2hPart.jar> <lsd_jar.sh>     menu_part.sh off <lsd_jar.sh>
+#   menu_part.sh on <Mib2hPart.jar> <lsd_jar.sh>     menu_part.sh off <lsd_jar.sh>     menu_part.sh any: is anything of it here?
 # The menu starts its parts from a list, bundles.properties. The factory's list is never changed: a copy with one more name lies in our
 # folder, and one line of ours in lsd.sh, before the start of the menu, names it. Without the copy or the jar that line does nothing.
 # The jar goes in and out with lsd_jar.sh, so the safety net knows it.
@@ -63,9 +63,16 @@ off)
     without > "$NEW"; put_lsd
     sh "$TOOL" remove $NAME.jar
     rw
-    rm -rf "$DIR" $APP/eso/hmi/lsd/jars/$NAME.jar $APP/eso/hmi/lsd/jars_off/$NAME.jar
+    rm -rf "$DIR" $APP/eso/hmi/lsd/jars/$NAME.jar $APP/eso/hmi/lsd/jars_off/$NAME.jar "$LSD.before_$NAME"
+    # lsd_jar.sh made this folder on the units that load every jar they find: away when nobody else has anything in it
+    LEFT=0; for f in $APP/eso/hmi/lsd/jars_off/*; do if [ -e "$f" ]; then LEFT=1; fi; done
+    if [ $LEFT -eq 0 ]; then rm -rf $APP/eso/hmi/lsd/jars_off; fi
     sync
     echo "Our part of the menu: taken out." ;;
+any)
+    if grep -q "$TAG" "$LSD" 2>/dev/null; then exit 0; fi
+    for f in "$DIR" $APP/eso/hmi/lsd/jars/$NAME.jar $APP/eso/hmi/lsd/jars_off/$NAME.jar "$LSD.before_$NAME"; do if [ -e "$f" ]; then exit 0; fi; done
+    exit 1 ;;
 state)
     if [ "`grep -c "$TAG" "$LSD"`" -gt 0 ] && [ -r "$LIST" ] && [ -r $APP/eso/hmi/lsd/jars/$NAME.jar ]; then echo "Our part of the menu: on"; else echo "Our part of the menu: off"; fi ;;
 *)  echo "on, off or state?" >&2; exit 2 ;;

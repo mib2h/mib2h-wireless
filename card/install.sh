@@ -49,7 +49,7 @@ TESTED=no; CP_MENU=
 BAK="$D/backup/btstack.$TRAIN"      # one card may visit several cars
 for f in unit_conf.sh wlaa_unit libaabt_probe.so devu-wlaa.so wlaa_wifi wlaa_hotspot wcp_bt wlaa_start.sh boot.sh btstack_wrapper.sh aabt.esd lib_app_mount.sh \
     wlaa_stop.sh switch.sh wifi_mode.sh page.sh page_set.sh hotspot_switch.sh hotspot_radio.sh hotspot_new.sh hotspot_old.sh mib2h-wireless.msd mib2h-wireless.idx \
-    settings_page.sh page_section.sh page_switch.sh cp/menu.sh cp/lsd_jar.sh cp/ports.sh safety_net.sh net_again.sh; do
+    settings_page.sh page_section.sh page_switch.sh cp/menu.sh cp/menu_part.sh cp/lsd_jar.sh cp/ports.sh safety_net.sh net_again.sh; do
     if [ ! -f "$D/$f" ]; then say "Missing $D/$f. Nothing changed."; exit 1; fi
 done
 
@@ -125,7 +125,7 @@ done
 # CarPlay's picture (step 2): only when its programs are on this card, on trains they were made for.
 if [ $PUT -eq 1 ] && [ $PICTURE -eq 1 ]; then
     mkdir -p "$A/cp"
-    for f in airplayd wlcpd wlcp-bonjour start.sh menu.sh lsd_jar.sh ports.sh; do
+    for f in airplayd wlcpd wlcp-bonjour start.sh menu.sh menu_part.sh lsd_jar.sh ports.sh; do
         if [ $PUT -eq 1 ] && ! put "$D/cp/$f" cp/$f; then PUT=0; fi
     done
     if [ $PUT -eq 1 ] && ! put "$D/cp/menu/$CP_MENU.jar" cp/menu.jar; then PUT=0; fi

@@ -53,6 +53,7 @@ fi
 if [ -f $A/cp/menu.sh ]; then
     echo "CarPlay's menu part: `if sh $A/cp/menu.sh runs; then echo running; elif sh $A/cp/menu.sh loaded; then echo "added, restart the unit"; else echo "not added"; fi`; it says: `sed -n 's/^state=//p' /ramdisk/wlcp/hmi/state 2>/dev/null`"
     for f in hmi.log hmi.log.1; do if [ -f /mnt/ota/aabt/menu/$f ]; then no_names < /mnt/ota/aabt/menu/$f > "$D/cp_menu_$f" 2>/dev/null; fi; done
+    if [ -f /tmp/mib2h-part.log ]; then no_names < /tmp/mib2h-part.log > "$D/cp_menu_part.log" 2>/dev/null; fi
 fi
 if [ -d /ramdisk/wlcp ]; then            # CarPlay's picture; the settings are never copied
     echo "--- CarPlay picture test: `cat /tmp/wcp.status 2>/dev/null`"

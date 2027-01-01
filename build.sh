@@ -54,13 +54,13 @@ cp page/mib2h-wireless.* "$OUT/aabt/"
 X="$OUT/aabt/direct"; cp -R direct/card "$X"; rm -r "$X/final" "$X/GEM" "$X/switch.sh"
 cp build/aabt/libwlaa_direct.so build/aabt/devu-wlaa.so scripts/lib_app_mount.sh "$X/"
 printf 'LIB_SIZE=%d\nDRV_SIZE=%d\n' "$(wc -c < "$X/libwlaa_direct.so")" "$(wc -c < "$X/devu-wlaa.so")" > "$X/SIZES"
-cp scripts/lsd_jar.sh "$OUT/aabt/cp/"; cp scripts/safety_net.sh "$OUT/aabt/"
+cp scripts/lsd_jar.sh scripts/menu_part.sh "$OUT/aabt/cp/"; cp scripts/safety_net.sh "$OUT/aabt/"
 # CarPlay's receiver (menu/README.md): only when its folder is given. None of these files is in this repository.
 ZIP=aabt-step2b
 if [ -n "${RECEIVER:-}" ]; then
     (cd "$RECEIVER" && shasum -a 256 -c "$ROOT/menu/receiver.sha256")
     cp "$RECEIVER/airplayd" "$RECEIVER/wlcpd" "$RECEIVER/wlcp-bonjour" "$OUT/aabt/cp/"
-    mkdir -p "$OUT/aabt/cp/menu"; cp build/menu/eu.jar build/menu/us.jar build/menu/old.jar "$OUT/aabt/cp/menu/"
+    mkdir -p "$OUT/aabt/cp/menu"; cp build/menu/eu.jar build/menu/us.jar build/menu/old.jar build/menu/own.jar "$OUT/aabt/cp/menu/"
     cp -R "$RECEIVER/LICENSES" "$OUT/aabt/cp/LICENSES"; cp menu/SOURCE.txt "$OUT/aabt/cp/LICENSES/"
     ZIP=mib2h-wireless-carplay-test
 fi
@@ -106,7 +106,7 @@ cp iap2/LICENSE "$OUT/aabt/LICENSE-GPL3.txt"
 python3 make_metainfo.py "$OUT" "$(date +%y%m%d%H%M)"
 # every part in a container of its own, four at a time (JOBS); each one reports, then any failure stops the build
 BAD=0; export ROOT LSDS=${LSDS:-$ROOT/tests}
-{ printf 'card_test.sh %s\n' "trains 1" "trains 2" "trains 3" "page 1" "page 2" "page 3" main switches direct carplay
+{ printf 'card_test.sh %s\n' "trains 1" "trains 2" "trains 3" "page 1" "page 2" "page 3" main switches direct carplay "own 1" "own 2" "own 3"
   printf 'tests/safety_net_test.sh %s\n' "scripts 1" "scripts 2" "scripts 3" "scripts 4" states; } | xargs -P "${JOBS:-4}" -I{} \
     bash -c 'docker run --rm --init --platform linux/amd64 -v "$ROOT":/w:ro -v "$LSDS":/lsds:ro mib-unit-sim:3 sh /w/$1 < /dev/null' _ {} || BAD=1
 [ $BAD -eq 0 ] || { echo "REJECTED: a card test failed"; exit 1; }

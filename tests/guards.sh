@@ -65,6 +65,7 @@ for L in $(grep -rhoE '/tmp/[A-Za-z0-9_.-]+\.log|WLAA_DIR "/[a-z_]+\.log' card .
         wlaa_direct.log) grep -q 'st.st_size < 32768' wlaa_direct.c || bad "$L lost its cap" ;;
         aabt.log|wlaa.log|wlaa_wifi.log|wlaa_hotspot.log|dnsmasq.log) ;;
         carplay_cluster.log) grep -q '> /tmp/carplay_cluster.log' card/cp/start.sh || bad "$L is no longer started over (rule 8)" ;;  # the cluster map's own
+        mib2h-part.log) grep -q 'if (new File(LOG).length() > LOG_MOST) return;' part/src/org/mib2h/part/Part.java || bad "$L lost its cap" ;;
         mib-settings.log) ;;      # the settings page's own, capped in its mset.sh; only copied here
         *) bad "$L: how is it kept small? List it here (rule 8)" ;;
     esac
@@ -117,9 +118,12 @@ grep -rlE 'lsd\.sh' card --include='*.sh' | grep -vE '^card/cp/(menu|start)\.sh$
 grep -rnE '(>|mv|cp|sed -i)[^|;#]*lsd\.sh( |"|$)' card --include='*.sh' && bad "lsd.sh is changed outside scripts/lsd_jar.sh (rule 13)"
 for f in card/units/*.conf; do
     M=$(sed -n 's/^CP_MENU=//p' "$f"); Z=$(sed -n 's/^LSD_SIZE=//p' "$f")
-    case "$M:$Z" in :) ;; eu:[45][0-9][0-9][0-9][0-9][0-9][0-9][0-9]|us:5[0-9][0-9][0-9][0-9][0-9][0-9][0-9]|old:[45][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) ;; *) bad "$f: CP_MENU and LSD_SIZE go together (rule 13)" ;; esac
+    case "$M:$Z" in :|own:) ;; eu:[45][0-9][0-9][0-9][0-9][0-9][0-9][0-9]|us:5[0-9][0-9][0-9][0-9][0-9][0-9][0-9]|old:[45][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) ;; *) bad "$f: CP_MENU and LSD_SIZE go together (rule 13)" ;; esac
 done
-[ "$(grep -l '^CP_MENU=' card/units/*.conf | wc -l | sed 's/ //g')" = 19 ] || bad "19 trains have a menu part: change menu/README.md and the README too (rule 13)"
+[ "$(grep '^CP_MENU=[euo]' card/units/*.conf | grep -vc '=own')" = 19 ] && [ "$(grep -l '^CP_MENU=own' card/units/*.conf | wc -l | sed 's/ //g')" = 37 ] || bad "19 trains have VW's menu part and 37 ours: change menu/README.md and the README too (rule 13)"
+# our own part: Audi and Porsche only, with the place of the picture; their menu switches the screen, we never do
+for f in $(grep -l '^CP_MENU=own' card/units/*.conf); do case "$f" in *_AU*|*_POG*) ;; *) bad "$f: our own part is for Audi and Porsche so far (rule 13)" ;; esac; [ "$(grep -cE '^CP_(WIDTH|HEIGHT|WIDTH_MM|HEIGHT_MM|X|Y)=[0-9]+$' "$f")" = 6 ] || bad "$f: size and place of the picture (rule 13)"; done
+grep -q '^    SHOW=no; KNOB=yes; INPUT=3$' card/cp/start.sh && grep -q 'echo "video_dmdt = $SHOW"' card/cp/start.sh || bad "on Audi and Porsche the menu shows the picture's window, not the receiver (rule 13)"
 for f in scripts/lsd_jar.sh tests/lsd_jar_test.sh; do
     r=../mibtoolbox/release/repo; if [ -f "$r/$f" ] && ! cmp -s "$r/$f" "$f"; then echo "NOTE: $f differs from $r"; fi
 done

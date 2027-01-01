@@ -25,6 +25,9 @@ CHANGES = [   # file, text, how often, new text
     ("BtDeleteWatch", "FactoryBtDsi.BTL", 1, '"org.dsi.ifc.bluetooth.DSIBluetoothListener"'),
     ("BtDeleteWatch", "FactoryBtDsi.BT,", 1, '"org.dsi.ifc.bluetooth.DSIBluetooth",'),
     ("BtReconnect", "FactoryBtDsi.BTL", 1, '"org.dsi.ifc.bluetooth.DSIBluetoothListener"'),
+    # four older menus (K2569, K2570, K2588, K2589) have no size in there: asking for it must not end the start of CarPlay
+    ("StandIn", "int w = c == null ? 0 : c.xResolution, h = c == null ? 0 : c.yResolution;", 1,
+     "int w = 0, h = 0; try { if (c != null) { w = c.xResolution; h = c.yResolution; } } catch (NoSuchFieldError old) { w = 0; h = 0; }"),
     ("Identity", "FirmwareValues.IDENTITY", 1, '""'),
 ]
 

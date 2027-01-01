@@ -51,7 +51,8 @@ With mib-settings beside this folder (or `MSET_REPO` set), the page's index is c
     `scripts/lsd_jar.sh`, `scripts/safety_net.sh` and their tests are the same file in mib-cluster-map and here.
 13. `lsd.sh` starts the unit's screen. Only `scripts/lsd_jar.sh` may change it. The safety net goes in wherever it fits (rule 15);
     a jar (`card/cp/menu.sh`) only on trains whose `card/units/` file has `CP_MENU` and `LSD_SIZE`. Taking either out must give
-    the file back byte for byte.
+    the file back byte for byte. `scripts/menu_part.sh` (`CP_MENU=own`, Audi and Porsche) adds one marked line for each start of the menu and nothing
+    else. The factory's list of menu parts is never changed: ours is a copy with one name more, and without it that line does nothing.
     What runs in the menu software looks for a phone at most every 2 seconds.
 14. The settings page comes from mib2h-settings: only the builds in `page/PINS` go on a card (`PAGES=<folder> bash build.sh`), none of them in this repository. Its own
     installer checks and writes. A page from another card is never changed or removed, and ours stays while another mod uses it.

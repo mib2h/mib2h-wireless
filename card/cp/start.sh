@@ -85,6 +85,14 @@ BT=`cat /tmp/wcp.bt`
 
 sh $C/menu.sh log
 
+# Audi and Porsche: their menu shows the phone's window (59) itself and hides it again, so nobody else switches the screen. All of them
+# have a knob; only Porsche's screen takes touch. CP_X, CP_Y: where in the screen the picture is.
+SHOW=yes; KNOB=no; TOUCH=yes; INPUT=1; FEATURES=8
+if [ "$CP_MENU" = own ]; then
+    SHOW=no; KNOB=yes; INPUT=3
+    if [ "$CP_TOUCH" = yes ]; then FEATURES=10; else FEATURES=2; TOUCH=no; fi
+fi
+
 # The cockpit's map: the size, the free area and the view the cluster map's installer has written for the cable.
 CM=/mnt/app/eso/lib/gal_dualscreen/carplay_cluster.sh
 MAPS=/mnt/app/root/mibr-carplay111
@@ -128,8 +136,8 @@ who() { echo "name = MIB2H Wireless"; }
     echo "listen_port = 7510"; echo "event_port = 7511"; echo "screen_port = 7512"; echo "alt_screen_port = 7513"; echo "data_port = 7514"
     echo "keepalive_port = 7520"; echo "timing_port = 7521"; echo "audio_port_base = 7522"      # sound: 7522 to 7527
     echo "main_width = $CP_WIDTH"; echo "main_height = $CP_HEIGHT"; echo "main_width_mm = $CP_WIDTH_MM"; echo "main_height_mm = $CP_HEIGHT_MM"
-    echo "main_primary_input = 1"; echo "main_features = 8"; echo "hid_knob = no"; echo "keyframe_min_ms = 100"
-    echo "video_backend = nvss"; echo "video_dmdt = yes"; echo "request_ui_on_record = yes"
+    echo "main_primary_input = $INPUT"; echo "main_features = $FEATURES"; echo "hid_knob = $KNOB"; echo "hid_touch = $TOUCH"; echo "keyframe_min_ms = 100"
+    echo "video_backend = nvss"; echo "video_dmdt = $SHOW"; echo "video_rect_x = ${CP_X:-0}"; echo "video_rect_y = ${CP_Y:-0}"; echo "request_ui_on_record = yes"
     echo "main_fps = 30"; echo "feature_view_areas = yes"
     echo "audio_sink = nvaudio"; echo "mic_source = nvaudio"; echo "cluster_enable = $COCKPIT"
     if [ $COCKPIT = yes ]; then cockpit; fi
