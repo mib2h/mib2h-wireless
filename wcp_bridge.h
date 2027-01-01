@@ -131,6 +131,7 @@ static int cp_connect(int port)
 /* One round of the exchange between the channel and the helper, at most 20 ms. */
 static void cp_round(int *sock, unsigned *gen)
 {
+    static long knock;                      /* when to knock again at a helper that was not there yet, 0: no need */
     uint8_t b[2048];
     void *chan = cp_chan;
     struct timeval tv = { 0, 20000 };
@@ -141,7 +142,13 @@ static void cp_round(int *sock, unsigned *gen)
     if (cp_open && *gen != cp_gen) {
         *gen = cp_gen;
         *sock = cp_connect(cp_port());
-        lg("CarPlay: helper %s", *sock >= 0 ? "connected" : "NOT reachable");
+        knock = *sock < 0 ? secs() + 1 : 0;
+        lg("CarPlay: helper %s", *sock >= 0 ? "connected" : "not there yet, asked again every second");
+    }
+    if (*sock < 0 && cp_open && knock && secs() >= knock) {     /* a channel opened while CarPlay was still starting; its bytes wait in the ring */
+        *sock = cp_connect(cp_port());
+        knock = *sock < 0 ? secs() + 1 : 0;
+        if (*sock >= 0) lg("CarPlay: helper connected, %ld s after the channel opened", secs() - cp_since);
     }
     if (*sock < 0) { select(0, NULL, NULL, NULL, &tv); return; }
     pthread_mutex_lock(&cp_mx);

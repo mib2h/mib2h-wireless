@@ -39,6 +39,7 @@ static int fake_open(void *rm, int ch, void *c) { (void)rm; o_calls++; o_ch = ch
 #define CALL_TRYING WLAA_DIR "/calling"
 #define CALL_OFF WLAA_DIR "/call_off"
 #define CALL_AGAIN WLAA_DIR "/bt-reopen"
+#define CALL_LISTENS WLAA_DIR "/receiver-ready"
 static uint8_t fake_tab[4 * 0x234 + 8] __attribute__((aligned(8)));
 #include "aabt_probe.c"
 #include <assert.h>
@@ -75,7 +76,8 @@ static void test_call(void)
     UP(e1); call_tick(); assert(!q_calls);                          /* unknown btstack: never */
     bc = &known; call_tab = fake_tab;
     TICK; assert(!q_calls && link_[1].st == 3);                     /* its own turn first */
-    LATER(1); TICK; assert(q_calls == 1 && call_state == ST_ASKED && call_crashes() == 1);
+    unlink(CALL_LISTENS); LATER(1); TICK; TICK; assert(!q_calls && !link_[1].tries && TOLD("still starting"));    /* K3342: "runs" came seconds before it listened */
+    put_file(CALL_LISTENS, ""); TICK; assert(q_calls == 1 && call_state == ST_ASKED && call_crashes() == 1);
     assert(*(uint8_t *)((uint8_t *)call_tok + 0xc) == 6 && U32(call_tok, 8) == A32(e1) && U16(call_tok, 0x14) == 26 && U32(call_tok, 0x10) == A32(call_ask));
     TICK; assert(q_calls == 1 && !o_calls);
     ANSWERS(0x46); assert(call_state == ST_ANSWER && call_ch == 7);
@@ -122,7 +124,31 @@ static void test_call(void)
     DOWN(e3); ANSWERS(0x46); TICK; assert(TOLD("link has gone"));
     UP(e3); TICK; LATER(3); q_rc = 1; TICK; assert(call_state == ST_DEAD && TOLD("until the next start")); LATER(3); n = q_calls; TICK; assert(q_calls == n); q_rc = 2;
     call_state = ST_IDLE; assert(call_crashes() == 0 && call_mark() && call_crashes() == 1 && call_mark() && call_crashes() == 2);
-    unlink(CALL_TRYING); unlink(CP_READY); bc = NULL; aa_claim = cp_claim = cp_seen = 0; cp_open = 0; hold(0);
+    unlink(CALL_TRYING); unlink(CP_READY); unlink(CALL_LISTENS); bc = NULL; aa_claim = cp_claim = cp_seen = 0; cp_open = 0; hold(0);
+}
+
+static int accept_none(int s) { fcntl(s, F_SETFL, O_NONBLOCK); return accept(s, NULL, NULL) < 0; }
+
+/* A channel opens before the helper listens: it is asked again every second, and gets what the iPhone has said meanwhile. */
+static void test_late_helper(void)
+{
+    struct sockaddr_in a = { 0 };
+    socklen_t l = sizeof a;
+    unsigned gen = cp_gen;
+    int i, s = socket(AF_INET, SOCK_STREAM, 0), sock = -1, c;
+    char b[8] = "", port[16];
+    a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    assert(s >= 0 && bind(s, (struct sockaddr *)&a, sizeof a) == 0 && getsockname(s, (struct sockaddr *)&a, &l) == 0);    /* taken, nobody listens */
+    snprintf(port, sizeof port, "%d\n", ntohs(a.sin_port)); put_file(CP_READY, port);
+    cp_start(cp_chan_mem); cp_since = secs(); memcpy(cp_ring, "abc", 3); cp_head = 3;
+    for (i = 0; i < 5; i++) cp_round(&sock, &gen);
+    assert(sock < 0 && gen == cp_gen && cp_tail == 0);
+    assert(listen(s, 1) == 0);
+    for (i = 0; i < 150 && sock < 0; i++) cp_round(&sock, &gen);
+    assert(sock >= 0 && (c = accept(s, NULL, NULL)) >= 0 && recv(c, b, 3, MSG_WAITALL) == 3 && memcmp(b, "abc", 3) == 0);
+    close(c); for (i = 0; i < 80; i++) cp_round(&sock, &gen);
+    assert(sock < 0 && accept_none(s));                             /* the helper has finished: that is no reason to knock */
+    cp_open = 0; cp_round(&sock, &gen); close(s); unlink(CP_READY);
 }
 
 int main(void)
@@ -145,6 +171,7 @@ int main(void)
         static const uint8_t none[6], ff[6] = { 255, 255, 255, 255, 255, 255 }, car[6] = { 1, 2, 3, 4, 5, 6 };
         assert(wait_for_stack(car) == 2 && wait_for_stack(none) == -1 && wait_for_stack(ff) == -1 && wait_for_stack(NULL) == 30);
     }
+    test_late_helper();
     test_call();
     fake_accept_calls = fake_credit_calls = 0;
     remove("/tmp/aabt.log");

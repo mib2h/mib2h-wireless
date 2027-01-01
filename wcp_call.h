@@ -14,7 +14,8 @@
  * and Android Auto's phone is left alone.
  *
  * The rules: the phone's own opening wins. Never more than one attempt at a
- * time, three for each connection, none while another link is being set up
+ * time, three for each connection, none before the receiver listens (an early
+ * channel had nobody behind it, K3342), none while another link is being set up
  * (two at once crash btstack), none while Android Auto or a cable has the car.
  * When airplayd says that the session has ended, a phone that is still connected
  * gets another round (CALL_AGAIN). If its Bluetooth link has gone too, we wait for
@@ -54,6 +55,9 @@ static const struct btcall *bc;                     /* NULL: this btstack is not
 #endif
 #ifndef CALL_AGAIN
 #define CALL_AGAIN  "/ramdisk/wlcp/bt-reopen"       /* airplayd: the iPhone has left, or is back from the cable: once more, please */
+#endif
+#ifndef CALL_LISTENS
+#define CALL_LISTENS "/ramdisk/wlcp/receiver-ready" /* card/cp/start.sh: the receiver really listens (CP_READY comes seconds earlier) */
 #endif
 #define CALL_STATUS WLAA_DIR "/wcp.call"            /* one line for the status */
 #define CALL_AFTER  3       /* seconds a link is left alone first */
@@ -316,6 +320,7 @@ static void call_tick(void)
     else if (!cp_port()) why = "not called: CarPlay is stopped";
     else if (access(CABLE_IPHONE, F_OK) == 0) why = "not called: an iPhone is on the cable";
     else if (aa_busy()) why = "not called yet: Android Auto has a phone";
+    else if (access(CALL_LISTENS, F_OK) != 0) why = "not called yet: the receiver is still starting";
     else if (other) why = "not called yet: another phone is just connecting";
     if (why) { if (why != call_why) call_says("phone #%04x: %s", phone_no(link_[i].a), why); call_why = why; return; }
     call_why = NULL;
