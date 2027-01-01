@@ -119,7 +119,7 @@ net_off()    # <project>
 {
     N=`net_blocks "$LSD"`
     if [ "$N" = bad ]; then echo "The safety net's lines in lsd.sh are damaged. Nothing changed." >&2; return 1; fi
-    if [ "$N" = 0 ] && [ ! -d "$NET_DIR" ]; then echo "The safety net is not on this unit."; return 0; fi
+    if [ "$N" = 0 ] && [ ! -f "$NET" ] && [ ! -d "$NET_DIR/owners" ]; then echo "The safety net is not on this unit."; return 0; fi
     app_rw; WRITABLE=1
     rm -f "$NET_DIR/owners/$1"
     for f in "$NET_DIR"/owners/*; do
@@ -135,7 +135,12 @@ net_off()    # <project>
         mv "$NEW" "$LSD"
     fi
     rm -f "$LSD.before_net"
-    rm -rf "$NET_DIR" "$MARKS"
+    # Only what is the net's: another project's own folder can be beside it (mib2h-ssh: the way into the unit).
+    rm -rf "$NET" "$NET.new" "$NET_DIR/owners" "$MARKS"
+    for f in "$NET_DIR"/*; do
+        if [ -e "$f" ]; then sync; echo "The safety net is taken out."; return 0; fi
+    done
+    rm -rf "$NET_DIR"
     sync
     echo "The safety net is taken out."
 }

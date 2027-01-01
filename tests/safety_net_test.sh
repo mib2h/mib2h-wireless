@@ -239,6 +239,12 @@ tool net on cluster-map $X/net2.sh; [ "`sh $N/safety_net.sh version`" = 2 ] && [
 tool net on wireless $X/net.sh; [ "`sh $N/safety_net.sh version`" = 2 ] && [ `grep -c '^# newer$' $L` -eq 1 ] && ok || bad "an older one does not"
 $CMP -s $L.before_net $X/l0 && ok || bad "the copy beside it is from before the net"
 tool net off wireless; tool net off cluster-map; same $X/l0 $L "out again"
+# Another project's folder beside the net is not the net's to delete.
+mkdir -p $N/ssh; echo way-in > $N/ssh/it
+tool net off wireless; grep -q 'not on this unit' $X/tool && [ -f $N/ssh/it ] && ok || bad "net off without a net touches another folder"
+tool net on wireless $X/net.sh; tool net off wireless; same $X/l0 $L "out again beside another"
+[ "`cat $N/ssh/it 2>/dev/null`" = way-in ] && [ ! -f $N/safety_net.sh ] && [ ! -d $N/owners ] && [ ! -d $M ] && ok || bad "net off takes another project's folder with it"
+rm -rf $N
 # another program that lsd.sh starts with "on" is started as always, and the script goes on
 { sed 1q $X/l0; sh $X/net.sh block; echo 'on -p 10 /bin/other -x "a b"; echo "came back $?" >> '$X/came; sed 1d $X/l0; } > $L; rm -f $X/came; mkdir -p $M; echo reason > $M/failed
 start normal $X/n; [ "`sed -n 5p $X/n`" = "a b" ] && [ "`cat $X/came`" = "came back 0" ] && [ `grep -c '/j9$' $X/n` -eq 1 ] && ok || { bad "another program started with on"; head -8 $X/n; }
