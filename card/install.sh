@@ -49,7 +49,7 @@ TESTED=no; CP_MENU=
 BAK="$D/backup/btstack.$TRAIN"      # one card may visit several cars
 for f in unit_conf.sh wlaa_unit libaabt_probe.so devu-wlaa.so wlaa_wifi wlaa_hotspot wcp_bt wlaa_start.sh boot.sh btstack_wrapper.sh aabt.esd lib_app_mount.sh \
     wlaa_stop.sh switch.sh wifi_mode.sh page.sh page_set.sh hotspot_switch.sh hotspot_radio.sh hotspot_new.sh hotspot_old.sh mib2h-wireless.msd mib2h-wireless.idx \
-    settings_page.sh page_section.sh page_switch.sh cp/menu.sh cp/lsd_jar.sh cp/ports.sh safety_net.sh net_again.sh; do
+    settings_page.sh page_section.sh page_switch.sh cp/menu.sh cp/menu_part.sh cp/lsd_jar.sh cp/ports.sh safety_net.sh net_again.sh; do
     if [ ! -f "$D/$f" ]; then say "Missing $D/$f. Nothing changed."; exit 1; fi
 done
 
@@ -125,7 +125,7 @@ done
 # CarPlay's picture (step 2): only when its programs are on this card, on trains they were made for.
 if [ $PUT -eq 1 ] && [ $PICTURE -eq 1 ]; then
     mkdir -p "$A/cp"
-    for f in airplayd wlcpd wlcp-bonjour start.sh menu.sh lsd_jar.sh ports.sh; do
+    for f in airplayd wlcpd wlcp-bonjour start.sh menu.sh menu_part.sh lsd_jar.sh ports.sh; do
         if [ $PUT -eq 1 ] && ! put "$D/cp/$f" cp/$f; then PUT=0; fi
     done
     if [ $PUT -eq 1 ] && ! put "$D/cp/menu/$CP_MENU.jar" cp/menu.jar; then PUT=0; fi
@@ -136,6 +136,7 @@ fi
 if [ $PICTURE -eq 0 ]; then sh "$D/cp/ports.sh" close; fi
 # A first install switches Android Auto, CarPlay (where it has a picture) and "Start by itself" on: who installs
 # this wants it (owner, 2026-12-28). The first phone wins. A later install keeps the choices made.
+# Not CarPlay on Audi and Porsche, until a car has run it there (owner, 2027-01-02).
 if [ $PUT -eq 1 ] && [ $FIRST -eq 1 ]; then : > "$A/autostart" || PUT=0; fi
 if [ $PUT -eq 0 ]; then
     undo; say "Copying the test files failed. The Bluetooth program was not changed."; exit 1
@@ -158,7 +159,9 @@ else say "SAFETY NET NOT ON: `sed -n '$p' /tmp/wcp.net`"; say "So nothing new is
 rm -f /tmp/wcp.net
 mount -uw "$APP_MOUNT" 2>/dev/null
 # CarPlay's menu part. On from a first install; and again when CarPlay was on already: it may be a newer one.
-if [ $PICTURE -eq 1 ] && [ $FIRST -eq 1 ]; then
+if [ $PICTURE -eq 1 ] && [ $FIRST -eq 1 ] && [ "$CP_MENU" = own ]; then
+    say "CarPlay: off. No Audi or Porsche has run it yet. To try it: settings page, or green menu > Wireless > WirelessSettings > 3."
+elif [ $PICTURE -eq 1 ] && [ $FIRST -eq 1 ]; then
     if sh "$A/switch.sh" cp 1 > /tmp/wcp.first 2>&1; then say "CarPlay: on."; else say "CarPlay stays off: `sed -n 1p /tmp/wcp.first`"; fi
     rm -f /tmp/wcp.first
 elif [ $PICTURE -eq 1 ] && [ -f "$A/cp_on" ]; then

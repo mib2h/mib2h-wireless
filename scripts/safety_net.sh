@@ -183,6 +183,7 @@ on()
             a=$1; shift; n=$((n-1))
             case "$a" in
             -Xbootclasspath/[p]:*) continue ;;
+            -D*=/mnt/app/eso/mib2h/*) continue ;;      # our own list of menu parts: the factory's again
             -Xbootclasspath:*|-Xbootclasspath/[a]:*)
                 r=${a#*:}; k=${a%%:*}; d=0
                 while [ -n "$r" ]; do

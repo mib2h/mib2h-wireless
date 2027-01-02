@@ -17,7 +17,7 @@ unit()
     if [ -n "$NOPAGE" ]; then rm -rf $D/settings; fi
     if [ -n "$NOPIC" ]; then rm -rf $D/cp/airplayd $D/cp/wlcpd $D/cp/wlcp-bonjour $D/cp/menu $D/cp/LICENSES; fi
     rm -rf /mnt/system/etc/pf* /mnt/system/etc/eso; mkdir -p /mnt/system/etc /mnt/app/armle/sbin; for x in pf pf.ecm0 pf.mlan0 pf.ppp0; do pfconf $x > /mnt/system/etc/$x.conf; done; rm -f /tmp/sim_pf*; fwload
-    mkdir -p /mnt/app/eso/hmi/lsd/jars /ifs; lsdsh > /mnt/app/eso/hmi/lsd/lsd.sh; lsdsize 55840541
+    mkdir -p /mnt/app/eso/hmi/lsd/jars /ifs; lsdsh > /mnt/app/eso/hmi/lsd/lsd.sh; lsdsize 55840541; if [ -n "$AUDI" ]; then audi "$AUDI"; fi
     { echo '#!/bin/sh'; echo 'echo "factory preload=$LD_PRELOAD on=$AABT_ON args=$*"; exit 0'; } > $B
     n=$((${SIZE:-1846503} - `wc -c < $B`)); head -c $n /dev/zero >> $B; chmod 777 $B /mnt/app/eso/hmi/lsd/lsd.sh      # the factory's modes
     echo "Current train = '${TRAIN_NOW:-MHI2_ER_VWG13_P4521_2}'" > /net/rcc/dev/shmem/version.txt
@@ -45,6 +45,23 @@ lsdsh()
     echo 'BOOTCLASSPATH="-Xbootclasspath/a:/ifs/lsd.jxe:/ifs/jre/lib/charconv.zip"'
     echo 'BOOTCLASSPATH="$BOOTCLASSPATH -Xbootclasspath/p:$BASE_DIR/lsd/jars/NavActiveIgnore.jar"'
     echo '$J9 $VMOPTIONS $BOOTCLASSPATH -jxe /ifs/lsd.jxe &'
+}
+# an Audi or Porsche: the unit's own start script and its list of menu parts when they are given (LSDS), else short ones of the same form
+audi()
+{
+    X=/mnt/app/eso/hmi/lsd
+    if [ -f /lsds/$1/lsd.sh ] && [ -f /lsds/$1/bundles.properties ]; then cp /lsds/$1/lsd.sh $X/lsd.sh; cp /lsds/$1/bundles.properties $X/; OWNREAL=$((OWNREAL+1)); return; fi
+    { echo '#!/bin/sh'; i=0; while [ $i -lt 110 ]; do echo "# line $i"; i=$((i+1)); done
+      echo 'export J9="on -p 12 /ifs/jre/bin/j9"'; echo 'for i in `find $BASE_DIR/lsd/jars -name "*.jar"`; do :; done'; echo '	$J9 $VMOPTIONS -Xbootclasspath:$BOOTCLASSPATH -jxe:$LSD_JXE &'; } > $X/lsd.sh
+    printf 'Bundle.Startup.Autostart = One,Two\r\nOne=a.b.One\r\nTwo=a.b.Two\r\n' > $X/bundles.properties
+}
+OWNREAL=0
+# our own part is in: its file, one line in lsd.sh, and the factory's list with one name more
+ownin()
+{
+    X=/mnt/app/eso/hmi/lsd; Y=/mnt/app/eso/mib2h/wireless/bundles.properties
+    $T/cmp -s $D/cp/menu/own.jar $X/jars/Mib2hPart.jar && [ `grep -c 'our part of the menu$' $X/lsd.sh` -ge 1 ] && [ `grep -c WirelessCarPlay $X/lsd.sh` -eq 0 ] && [ `grep -c '^Mib2hPart=org.mib2h.part.Part$' $Y` -eq 1 ] &&
+        sed 's/\r$//; s/,Mib2hPart$//; /^Mib2hPart=/d' $Y > /tmp/own1 && sed 's/\r$//' $X/bundles.properties > /tmp/own2 && sed -i 's/[ \t]*$//' /tmp/own1 /tmp/own2 && $T/cmp -s /tmp/own1 /tmp/own2 && grep -q '^Bundle.Startup.Autostart.*,Mib2hPart$' $Y
 }
 # the safety net: is it in and watching, and is lsd.sh apart from its lines the file $1?
 netin() { [ -f /mnt/app/eso/mib2h/owners/wireless ] && $T/cmp -s $D/safety_net.sh /mnt/app/eso/mib2h/safety_net.sh && [ "`cat /mnt/ota/mib2h/watch`" = 3 ] && [ `grep -c '^# mib2h-safety-net' /mnt/app/eso/hmi/lsd/lsd.sh` -eq 2 ]; }
@@ -106,9 +123,9 @@ echo "aabt card, direct: $PASS passed, $FAIL failed"
 fi
 if [ "$1" = carplay ]; then
 A=/mnt/app/eso/aabt; R=/ramdisk/wlcp; K=/mnt/ota/aabt/pairing
-unit; N=`echo \`ls $D/cp\``; if [ -d $D/cp/menu ]; then W="LICENSES airplayd lsd_jar.sh menu menu.sh ports.sh start.sh wlcp-bonjour wlcpd"; else W="lsd_jar.sh menu.sh ports.sh start.sh"; fi
+unit; N=`echo \`ls $D/cp\``; if [ -d $D/cp/menu ]; then W="LICENSES airplayd lsd_jar.sh menu menu.sh menu_part.sh ports.sh start.sh wlcp-bonjour wlcpd"; else W="lsd_jar.sh menu.sh menu_part.sh ports.sh start.sh"; fi
 [ "$N" = "$W" ] && ok || bad "programs on this card: $N"
-if [ -d $D/cp/menu ]; then [ -s $D/cp/menu/eu.jar ] && [ -s $D/cp/menu/us.jar ] && [ -s $D/cp/menu/old.jar ] && [ -s $D/cp/LICENSES/SOURCE.txt ] && ok || bad "menu parts and licences"; fi
+if [ -d $D/cp/menu ]; then [ -s $D/cp/menu/eu.jar ] && [ -s $D/cp/menu/us.jar ] && [ -s $D/cp/menu/old.jar ] && [ -s $D/cp/menu/own.jar ] && [ -s $D/cp/LICENSES/SOURCE.txt ] && ok || bad "menu parts and licences"; fi
 NOPIC=1; unit; echo 6 > /tmp/sim_ch; helper; sh $D/install.sh > /dev/null 2>&1
 [ ! -d $A/cp ] && ok || bad "a card without the programs installs no picture test"
 progs()
@@ -327,6 +344,62 @@ fi
 fi
 echo "aabt card, settings page ${2:-}: $PASS passed, $FAIL failed ($N trains with a page, $REAL with their own lsd.sh)"; [ $FAIL = 0 ]; exit
 fi
+if [ "$1" = own ]; then
+# Audi and Porsche: CarPlay's menu part is ours (part/), in by its own list. An A3 and an A6, every step, and back to the factory's files
+A=/mnt/app/eso/aabt; R=/ramdisk/wlcp; X=/mnt/app/eso/hmi/lsd; Y=/mnt/app/eso/mib2h/wireless; MP=/mnt/ota/aabt/menu
+{ echo '#!/bin/sh'; echo 'if [ "$1" = ar ]; then echo 970779 /ifs/jre/bin/j9 -x `cat /tmp/sim_j9 2>/dev/null`; exit 0; fi'; echo 'echo "1 proc/boot/procnto"; cat /tmp/sim_ps 2>/dev/null'; } > /bin/pidin
+{ echo '#!/bin/sh'; echo 'exit 0'; } > /tmp/mdnsd_sim; chmod 755 /bin/pidin /tmp/mdnsd_sim
+AABT_MDNSD=/tmp/mdnsd_sim; AABT_BT_WAIT=1; AABT_HOTSPOT_WAIT=0; AABT_STEP=0.2; export AABT_STEP AABT_MDNSD AABT_BT_WAIT AABT_HOTSPOT_WAIT
+progs()
+{
+    for n in airplayd wlcpd wlcp-bonjour; do
+        { echo '#!/bin/sh'; echo 'trap "exit 0" TERM'; echo 'n=`basename $0`; if [ "$1" = -n ]; then exit 0; fi'; echo 'cp $2 /tmp/seen_$n; if [ "$n" = airplayd ]; then echo state=listening > /ramdisk/wlcp/receiver-state; fi'
+          echo 'while [ ! -f /tmp/sim_end ]; do sleep 0.1; done'; } > $D/cp/$n; chmod 755 $D/cp/$n
+    done
+    mkdir -p $D/cp/menu; echo "our part" > $D/cp/menu/own.jar; cp $D/cp/menu/own.jar $D/cp/menu/eu.jar
+}
+gone() { [ ! -d $Y ] && [ ! -f $X/jars/Mib2hPart.jar ] && [ ! -d $X/jars_off ] && [ ! -f $X/lsd.sh.before_Mib2hPart ] && ! grep -q Mib2hPart $X/lsd.sh; }
+for AUDI in MHI2_ER_AU37X_P5089 MHI2_ER_AU57X_K3663 MHI2_ER_POG24_K5137; do
+    case "${2:-0}:$AUDI" in 1:*_AU57X_*|1:*_POG24_*|2:*_AU37X_*|2:*_POG24_*|3:*_AU*) continue ;; esac
+    TRAIN_NOW=`echo $AUDI | sed 's/_AU\([0-9]*\)X_/_AU\1x_/'`_1; SIZE=`sed -n 's/^BTSTACK_SIZE=//p' /w/card/units/$AUDI.conf`
+    NOPAGE=1; unit; progs; helper; echo 6 > /tmp/sim_ch; cp $X/lsd.sh /tmp/lsd0; cp $X/bundles.properties /tmp/list0
+    # what says no: nothing in the menu software then, the rest is installed
+    rm $X/bundles.properties; sh $D/install.sh > /tmp/out 2>&1; RC=$?; sh $D/cp_switch.sh > /tmp/out 2>&1; [ $? -ne 0 ] && [ $RC -eq 0 ] && grep -q 'This unit has no list' /tmp/out && nonet /tmp/lsd0 && gone && [ ! -f $A/cp_on ] && ok || { bad "$AUDI: no list, no part"; cat /tmp/out; }
+    echo "Something = else" > $X/bundles.properties; sh $D/cp_switch.sh > /tmp/out 2>&1; [ $? -ne 0 ] && grep -q 'another form' /tmp/out && nonet /tmp/lsd0 && gone && ok || { bad "$AUDI: a list of another form"; cat /tmp/out; }
+    cp /tmp/list0 $X/bundles.properties; echo 1000 > /tmp/sim_free; sh $D/cp_switch.sh > /tmp/out 2>&1; [ $? -ne 0 ] && gone && ok || bad "$AUDI: no room"; rm /tmp/sim_free
+    sed 's/j9/jx/; s/^\([ 	]*\)\$J9 /\1$JX /' $X/lsd.sh > /tmp/l; cp $X/lsd.sh /tmp/l0; cp /tmp/l $X/lsd.sh; sh $D/cp_switch.sh > /tmp/out 2>&1; [ $? -ne 0 ] && gone && $T/cmp -s $X/lsd.sh /tmp/l && ok || { bad "$AUDI: an unknown start of the menu"; cat /tmp/out; }; cp /tmp/l0 $X/lsd.sh
+    # a first install leaves it off (no Audi or Porsche has run it yet) and says so; on and off by the page; a newer one comes with the next install
+    sh $D/uninstall.sh > /tmp/out 2>&1; is /tmp/s0; rm -rf $A; sh $D/install.sh > /tmp/out 2>&1; [ $? -eq 0 ] && [ ! -f $A/cp_on ] && grep -q '^CarPlay: off. No Audi or Porsche has run it yet' /tmp/out && gone && netin && ok || { bad "$AUDI: a first install has CarPlay off"; cat /tmp/out; }
+    sh $D/install.sh > /tmp/out 2>&1; [ ! -f $A/cp_on ] && gone && ok || bad "$AUDI: a second install leaves it off"
+    sh $A/page_set.sh CARPLAY 1 > /tmp/out 2>&1; [ $? -eq 0 ] && [ -f $A/cp_on ] && ownin && ok || { bad "$AUDI: switched on"; cat /tmp/out; }
+    $T/cmp -s $X/bundles.properties /tmp/list0 && ok || bad "$AUDI: the factory's list is as it was"
+    sh $A/page_set.sh CARPLAY 1 > /tmp/out 2>&1; sh $A/cp/menu.sh on >> /tmp/out 2>&1; [ `grep -c 'our part of the menu$' $X/lsd.sh` -eq `grep -c '^[ 	]*\$J9 \|^[ 	]*on .*/j9 ' /tmp/lsd0` ] && ownin && ok || { bad "$AUDI: on twice, one line for each start"; cat /tmp/out; }
+    sh $A/page_set.sh CARPLAY 0 > /tmp/out 2>&1; [ $? -eq 0 ] && gone && nonet /tmp/lsd0 && [ -f $MP/HMI_DISABLED ] && [ ! -f $A/cp_on ] && ok || { bad "$AUDI: off takes it away"; cat /tmp/out; }
+    sh $A/page_set.sh CARPLAY 1 > /tmp/out 2>&1; echo "a newer part" > $D/cp/menu/own.jar; sh $D/install.sh > /tmp/out 2>&1; ownin && [ ! -f $MP/HMI_DISABLED ] && ok || { bad "$AUDI: the newer part"; cat /tmp/out; }
+    # start: only when the menu software runs with it, and with this screen's settings
+    st2() { rm -rf /tmp/wlaa* /tmp/wcp* /tmp/seen_* /tmp/sim_end $R; : > /tmp/aabt.started; { echo 'ap_config={'; echo ' SSID="My Car"'; echo ' Channel=0,3'; echo '}'; } > /tmp/uaputl.cfg; echo secret88 > /tmp/wlaa.key; echo "00:1A:7D:DA:71:13" > /tmp/wcp.bt; fwload; st; }
+    : > $A/aa_off; : > /tmp/sim_j9; st2; [ $? -ne 0 ] && grep -q 'restart the unit first' /tmp/out && ok || { bad "$AUDI: new, restart first"; cat /tmp/out; }
+    echo "-Dlsd.bundles=$Y/bundles.properties" > /tmp/sim_j9; st2; [ $? -eq 0 ] && grep -q 'The receiver listens' /tmp/out && ok || { bad "$AUDI: starts"; cat /tmp/out; }
+    case $AUDI in *P5089) W="800 480 0 0 no 2 no 3" ;; *K3663) W="780 468 20 5 no 2 no 3" ;; *) W="800 480 134 55 no 10 yes 3" ;; esac
+    V=; for k in main_width main_height video_rect_x video_rect_y video_dmdt main_features hid_touch main_primary_input; do V="$V `sed -n "s/^$k = //p" /tmp/seen_airplayd`"; done; [ "$V" = " $W" ] && grep -q '^hid_knob = yes' /tmp/seen_airplayd && ok || bad "$AUDI: the receiver's settings are$V"
+    echo "12 started" > /tmp/mib2h-part.log; sh $D/status.sh > /tmp/out 2>&1; grep -q "menu part: running" /tmp/out && [ "`cat $D/cp_menu_part.log`" = "12 started" ] && ok || { bad "$AUDI: status and the part's log"; cat /tmp/out; }; rm -f /tmp/mib2h-part.log
+    : > /tmp/sim_end; sleep 1
+    # a later card without the programs takes it out; a card's uninstall too, even when our folder on the unit is gone
+    mv $D/cp/airplayd /tmp/airplayd; sh $D/install.sh > /tmp/out 2>&1; gone && [ ! -d $A/cp ] && nonet /tmp/lsd0 && ok || { bad "$AUDI: a card without the receiver"; cat /tmp/out; }; mv /tmp/airplayd $D/cp/
+    rm -rf $A; sh $D/install.sh > /dev/null 2>&1; sh $D/cp_switch.sh > /dev/null 2>&1; ownin && ok || bad "$AUDI: in again"; rm -rf $A
+    sh $D/uninstall.sh > /tmp/out 2>&1; RC=$?; rm -f $E; snap > /tmp/now; $T/cmp -s /tmp/s0 /tmp/now && [ $RC -eq 0 ] && gone && $T/cmp -s $X/lsd.sh /tmp/lsd0 && ok || { bad "$AUDI: uninstall gives back every file"; cat /tmp/out; $T/diff /tmp/s0 /tmp/now; }
+    # together with the settings page: each one goes and comes without the other, and the uninstall leaves nothing in either order
+    NOPAGE=; Q=$X/mibsettings
+    for o in page part; do
+        unit; progs; helper; sh $D/install.sh > /tmp/out 2>&1; if [ ! -d $Q ]; then bad "$AUDI: no settings page here"; cat /tmp/out; break; fi
+        sh $D/cp_switch.sh > /tmp/out 2>&1; ownin && [ -f $A/cp_on ] && ok || { bad "$AUDI: page and part"; cat /tmp/out; }
+        if [ $o = page ]; then sh $D/page_switch.sh > /tmp/out 2>&1; [ ! -d $Q ] && ownin && ok || { bad "$AUDI: page off keeps the part"; cat /tmp/out; }
+        else sh $D/cp_switch.sh > /tmp/out 2>&1; [ -d $Q ] && gone && ok || { bad "$AUDI: part off keeps the page"; cat /tmp/out; }; sh $D/cp_switch.sh > /tmp/out 2>&1; [ -d $Q ] && ownin && ok || { bad "$AUDI: part on again beside the page"; cat /tmp/out; }; fi
+        sh $D/uninstall.sh > /tmp/out 2>&1; RC=$?; rm -f $E; snap > /tmp/now; $T/cmp -s /tmp/s0 /tmp/now && [ $RC -eq 0 ] && ok || { bad "$AUDI: page and part out again ($o)"; cat /tmp/out; $T/diff /tmp/s0 /tmp/now; }
+    done
+done
+echo "aabt card, our own menu part (Audi, Porsche) ${2:-}: $PASS passed, $FAIL failed"; [ $FAIL = 0 ]; exit
+fi
 if [ "$1" = trains ]; then
 A=/mnt/app/eso/aabt; C=/w/dist/aabt-step2b/aabt/units
 val() { sed -n "s/^$1=//p" $2; }
@@ -339,7 +412,7 @@ delphi()
     done
 }
 # every train on the card: installs under its own name, Android Auto and start by itself on, and comes out again without a trace
-N=0
+N=0; OWN=0
 for f in $C/*.conf; do
     N=$((N+1)); if [ -n "$2" ] && [ $((N % 3 + 1)) -ne "$2" ]; then continue; fi
     t=`val TRAIN $f`; SIZE=`val BTSTACK_SIZE $f`
@@ -347,15 +420,17 @@ for f in $C/*.conf; do
     case "`val TESTED $f`" in yes) SAYS=0 ;; *) SAYS=1 ;; esac
     TRAIN_NOW=`echo $t | sed 's/_AU\([0-9]*\)X_/_AU\1x_/; s/_VW\([0-9]*\)X_/_VW\1x_/'`_1
     case "$t" in MHS2_*) delphi "$t"; continue ;; esac
+    AUDI=; if [ "`val CP_MENU $f`" = own ]; then AUDI=$t; OWN=$((OWN+1)); fi
     unit; Z=`val LSD_SIZE $f`; if [ -n "$Z" ]; then lsdsize $Z; fi; sh $D/install.sh > /tmp/out 2>&1
     [ $? -eq 0 ] && $T/cmp -s $f $A/unit.conf && [ ! -f $A/aa_off ] && [ -f $A/autostart ] && [ -f $D/backup/btstack.$t ] && [ `grep -c "NOT TESTED" /tmp/out` -eq $SAYS ] && [ ! -f $D/unit_check.txt ] && ok || { bad "$TRAIN_NOW installs, Android Auto on"; cat /tmp/out; }
     if [ -d $D/cp/menu ]; then P="`val CP_MENU $f`"; case "$P" in eu|us) PORT=7501 ;; *) PORT=49152 ;; esac; [ "`val AP_PORT $f`" = $PORT ] && ok || bad "$t: Android Auto's port"
         N1=`grep -l '# mib2h-wireless$' /mnt/system/etc/pf*.conf | wc -l`; [ -n "$P" ] && N2=4 || N2=0; [ $N1 -eq $N2 ] && ok || bad "$t: $N1 firewall files have our line, not $N2"
-        if [ -n "$P" ]; then $T/cmp -s $D/cp/menu/$P.jar $A/cp/menu.jar && ok || bad "$t: its menu part"; [ -f $A/cp_on ] && grep -q WirelessCarPlay /mnt/app/eso/hmi/lsd/lsd.sh && ok || { bad "$t: CarPlay on"; cat /tmp/out; }
+        if [ -n "$P" ]; then $T/cmp -s $D/cp/menu/$P.jar $A/cp/menu.jar && ok || bad "$t: its menu part"; if [ "$P" = own ]; then [ ! -f $A/cp_on ] && ok || bad "$t: CarPlay is off until a car has run it"; sh $D/cp_switch.sh >> /tmp/out 2>&1; fi; [ -f $A/cp_on ] && if [ "$P" = own ]; then ownin; else grep -q WirelessCarPlay /mnt/app/eso/hmi/lsd/lsd.sh; fi && ok || { bad "$t: CarPlay on"; cat /tmp/out; }
         else [ ! -d $A/cp ] && [ ! -f $A/cp_on ] && ok || bad "$t: no picture there"; fi; fi
     sh $D/uninstall.sh > /tmp/out 2>&1; is /tmp/s0 && ok || bad "$t: uninstall gives back the unit"; $T/cmp -s $B $D/backup/btstack.$t && [ ! -d $A ] && [ ! -f $B.aabt-factory ] && ok || { bad "$TRAIN_NOW uninstalls"; cat /tmp/out; }
 done
-[ $N -ge 56 ] && ok || bad "only $N trains on the card"
+AUDI=; [ $N -ge 56 ] && ok || bad "only $N trains on the card"
+echo "our own menu part: $OWN trains, $OWNREAL with their own lsd.sh and list"
 if [ "${2:-1}" = 1 ]; then
 # an Audi A3 in full: switched on by hand, listens on the port its firewall opens
 TRAIN_NOW=MHI2_ER_AU37x_P5089_1; SIZE=1846756; unit; helper; sh $D/install.sh > /dev/null 2>&1

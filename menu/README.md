@@ -27,7 +27,7 @@ has the same `lsd.jxe` as P4521, and `P4512` is the firmware chrzanowy wrote it 
 | `us` | P3659 | yes |
 | `old` | P0627, P3301, P3302, K3332, K3333, K3342, K3343 | yes |
 
-Audi and Porsche have another CarPlay class: no menu part yet.
+Audi and Porsche have another CarPlay class. Their menu part is in [`part/`](../part/README.md) and replaces no class at all.
 
 ## What we change (`menu/change.py`)
 

@@ -196,11 +196,11 @@ Only for units whose own CarPlay is already active. Nothing here unlocks it.
 - **The first phone wins** (`first_phone.h`, 2026-12-28, not yet car-tested): both want the unit's one screen and sound, so the library in
   btstack, which makes both offers, lets one through at a time. Nothing in it depends on the train. CarPlay refuses while the cable's CarPlay runs or another wireless CarPlay is installed.
 - **Which trains:** the 19 VW, Skoda and SEAT ones with a menu part (`CP_MENU`: `eu`, `us` or `old`). The other 37, Audi and Porsche, have another
-  CarPlay class in their menu software and need a menu part of their own: the next step. Ports, receiver and the cockpit's map are the same there.
+  CarPlay class in their menu software. They get our own part (`CP_MENU=own`, `part/README.md`), which replaces none. Ports, receiver and the cockpit's map are the same.
 - First test: picture only. No sound, no touch. A train needs `CP_WIDTH`, `CP_HEIGHT` and the same in mm in its `.conf`.
 - **Picture size** (2026-12-26): 19 VW, Skoda and SEAT trains have it, read from the menu software (`make_units.py`, `PICTURE`): what it
   hands to the factory CarPlay in `ASLHandler.sendStartService`. 1264x640 is 206 x 104 mm, 800x480 is 174 x 104 or 105 mm. The US
-  `P3659` takes 16 pixels off the 1280 of its layout. A 6.5" screen would be 141 x 84 mm: not told apart yet. Audi: not read yet.
+  `P3659` takes 16 pixels off the 1280 of its layout. A 6.5" screen would be 141 x 84 mm: not told apart yet. Audi and Porsche: read from each menu, with the place on the screen (`CP_X`, `CP_Y`): `OWN` in `tools/make_units.py`.
 - What must stay with the programs: "Based on LIVI by Lasse Heitgres", UxPlay's `timing.c` (LGPL-2.1), libsodium (ISC),
   opus (BSD), FAAD2 (GPL-2 or later).
 - Projects to read, with licences: `REFERENCES.md`. Testing needs an iPhone.

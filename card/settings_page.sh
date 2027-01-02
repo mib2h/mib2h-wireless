@@ -39,7 +39,7 @@ folder()    # the page made for this train
 tidy()
 {
     if [ -d $P ] || [ ! -f $L/lsd.sh.before_MibSettings ]; then return 0; fi
-    if awk 'FNR == 1 { f++; s = 0 } /^# mib2h-safety-net begin/ { s = 1 } /^# mib2h-safety-net end/ { s = 0; next } s || /jars\/WirelessCarPlay\.jar"$/ { next }
+    if awk 'FNR == 1 { f++; s = 0 } /^# mib2h-safety-net begin/ { s = 1 } /^# mib2h-safety-net end/ { s = 0; next } s || /jars\/(WirelessCarPlay|Mib2hPart)\.jar"$/ || /# mib2h-wireless: our part of the menu$/ { next }
         f == 1 { a[++n] = $0; next } { if (a[++m] != $0) d = 1 } END { if (d || m != n) exit 1 }' \
         $L/lsd.sh.before_MibSettings $L/lsd.sh && rw; then
         rm -f $L/lsd.sh.before_MibSettings $L/lsd.sh.mset_old; ro
