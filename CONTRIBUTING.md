@@ -29,7 +29,8 @@ With mib-settings beside this folder (or `MSET_REPO` set), the page's index is c
    (measured). Stop scripts with a flag file; compiled programs are fine.
 5. Never a fixed card path in a script: the slot differs.
 6. Never `uaputl sys_cfg_scan_channels`. No Wi-Fi command over a connection that runs over that Wi-Fi.
-   The firewall is changed only by `card/cp/ports.sh`: one marked line per file, from install to uninstall, never in the running unit.
+   The firewall is changed only by `card/cp/ports.sh`: two marked lines per file, from install to uninstall, never in the running unit.
+   A fixed port of ours lies below 49152: from there up the unit hands numbers out itself.
 7. Android Auto and CarPlay are equals: a setting works for both where both can do it. Every setting is on the
    settings page and in the green menu, with the docs in the same change.
 
@@ -61,5 +62,7 @@ With mib-settings beside this folder (or `MSET_REPO` set), the page's index is c
     switching on a part makes it watch the next three starts. Switching the parts on again has to work without the card. The words it looks for in the
     unit's log, its times and its lines in `lsd.sh` come from firmware and car logs: change one only with
     `tests/safety_net_test.sh` run over the real start scripts. It is the same file in mib-cluster-map and here.
+16. The car opens a channel on a phone only where all five places in `btstack` are known (`btcalls_auto.h`, written by `tools/make_calls.py`), only the
+    channel the phone names, one try at a time, at most three for a connection, and never while another link is being set up. The phone's own opening wins. Two calls in a row that end with `btstack` stop it.
 
 Every new rule or guard goes in here as well, and in the pull request template.

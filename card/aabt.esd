@@ -82,6 +82,10 @@ script
     value   sys 1 0x0100 "/fs/sda0/aabt/skip_switch.sh"
     label   "11. Skip one after 3 short starts: on / off"
 
+script
+    value   sys 1 0x0100 "/fs/sda0/aabt/call_switch.sh"
+    label   "12. CarPlay: car calls the iPhone: on / off"
+
 screen WirelessChannel WirelessSettings
 
 keyValue

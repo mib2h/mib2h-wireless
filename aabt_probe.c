@@ -369,6 +369,7 @@ static void aa_again(void)
 }
 
 /* Runs in btstack's own thread, as every RFCOMM callback does. */
+static void call_not(const uint8_t *p);          /* wcp_call.h */
 static void rf_callback(void *chan, uint8_t *p)
 {
     int ev = p[0], rc, n;
@@ -380,6 +381,7 @@ static void rf_callback(void *chan, uint8_t *p)
         break;
     case 2:
         lg("channel open");
+        call_not(p);
         tx_busy = 0; aa_open = 1; aa_tries = 0;
         aa_offer(chan);
         break;

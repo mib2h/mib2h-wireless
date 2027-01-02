@@ -56,6 +56,14 @@ switch DIRECT
     writer   "/mnt/app/eso/aabt/page_set.sh"
     help     "Less work for the unit. Off: the virtual USB phone, as before. It needs the cluster map."
 
+switch CALL_IPHONE
+    label    "CarPlay: car calls the iPhone"
+    on       1
+    off      0
+    apply    connect
+    writer   "/mnt/app/eso/aabt/page_set.sh"
+    help     "An iPhone waits for the car after a restart. Off: CarPlay then has to be started on the phone."
+
 group "Hotspot and Wi-Fi"
 
 switch HOTSPOT

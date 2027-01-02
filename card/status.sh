@@ -61,6 +61,10 @@ if [ -d /ramdisk/wlcp ]; then            # CarPlay's picture; the settings are n
         if [ -f /ramdisk/wlcp/$n.check ]; then cp /ramdisk/wlcp/$n.check "$D/cp_$n.check.log" 2>/dev/null; fi
     done
 fi
+if [ -f $A/cp_on ]; then
+    echo "car calls the iPhone: `if [ -f $A/call_off ]; then echo off; else echo on; fi`; last: `cat /tmp/wcp.call 2>/dev/null || echo no call yet`"
+    if [ -f /mnt/ota/aabt/calling ]; then echo "  calls that ended with Bluetooth's end: `cat /mnt/ota/aabt/calling`"; fi
+fi
 if [ -f /tmp/wcp.log ]; then
     cp /tmp/wcp.log "$D/wcp_tmp.log" 2>/dev/null
     echo "--- CarPlay: `cat /tmp/wcp.status 2>/dev/null`"; tail -6 /tmp/wcp.log
@@ -85,7 +89,7 @@ fi
     netstat -an 2>/dev/null | grep "[.:]${AP_PORT:-7501} "
     ifconfig uap0 2>/dev/null | sed -e 's/bssid .* chan/chan/' -e '/ssid/d' -e '/address/d' -e '/inet6/d'      # its name and hardware address stay out (rule 8)
     echo "addresses given to devices on the hotspot: `grep -c 'DHCPACK(uap0)' /tmp/dnsmasq.log 2>/dev/null`"
-    /mnt/app/armle/sbin/pfctl -v -s rules 2>/dev/null | awk '/7500:7501/ || /7510:7514/ || /49152/ { n = 3 } n > 0 { print; n-- }'
+    /mnt/app/armle/sbin/pfctl -v -s rules 2>/dev/null | awk '/7500:7501/ || /7510:7514/ || /7520:7527/ || /49152/ { n = 3 } n > 0 { print; n-- }'
 } > "$D/network_tmp.log" 2>&1
 if [ -f /tmp/aabt.status ]; then echo "service: `cat /tmp/aabt.status`"; else echo "service: not registered (yet)"; fi
 if [ -f /tmp/aabt.log ]; then

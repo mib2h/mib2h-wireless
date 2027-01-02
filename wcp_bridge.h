@@ -7,7 +7,7 @@
  * an iPhone looks for: iAP2 (00000000-deca-fade-deca-deafdecacaff) and CarPlay
  * (ec884348-cd41-40a2-9727-575d50bf1fd3). What the iPhone sends on the iAP2
  * channel goes to the helper over 127.0.0.1, and back. Nothing is read or
- * changed here. Records and event order as in chrzanowy/mhi2-wireless-carplay
+ * changed here. When the iPhone waits for the car, wcp_call.h opens the channel. Records and event order as in chrzanowy/mhi2-wireless-carplay
  * bthook/ (GPL-3.0-or-later). Who may have the car: first_phone.h.
  */
 #define CP_READY  WLAA_DIR "/wcp.ready"     /* the helper: "<port>" */
@@ -17,7 +17,9 @@
 static uint32_t cp_chan_mem[0x200 / 4], cp_svc_mem[16 / 4], cp_rec1[0x40 / 4], cp_rec2[0x40 / 4], cp_pkt_mem[0x100 / 4];
 static uint8_t cp_tx[1000];
 static volatile int cp_tx_busy, cp_open;
+static void *volatile cp_chan = cp_chan_mem;    /* the channel in use: the one we offer, or the one we opened (wcp_call.h) */
 static volatile unsigned cp_gen;            /* counts openings: one connection to the helper for each */
+static volatile long cp_since;               /* when the channel opened */
 static pthread_mutex_t cp_mx = PTHREAD_MUTEX_INITIALIZER;
 static uint8_t cp_ring[CP_RING];
 static unsigned cp_head, cp_tail, cp_lost;  /* running byte counts */
@@ -39,40 +41,66 @@ static struct sdp_attr cp2_attrs[] = {
     { 0x0006, sizeof a_lang, a_lang, 0, 0 },       { 0x0100, sizeof cp2_name, cp2_name, 0, 0 },
 };
 
+/* A channel is open, this one (under cp_mx). */
+static void cp_start(void *chan)
+{
+    cp_head = cp_tail = cp_lost = 0; cp_tx_busy = 0; cp_chan = chan; cp_gen++; cp_open = 1;
+}
+static void cp_opened(const char *how)
+{
+    cp_since = secs();
+    if (aa_busy()) { hold(1); lg("CarPlay: channel open (%s); Android Auto has a phone, so this one waits", how); }
+    else { claim(&cp_claim); lg("CarPlay: channel open (%s)", how); }
+}
+static void cp_data(void *chan, uint8_t *p)
+{
+    unsigned len = *(uint16_t *)(p + 8), i;
+    const uint8_t *d = *(const uint8_t **)(p + 0xc);
+    int rc;
+    if (p[0] == 6) { if (chan == cp_chan) cp_tx_busy = 0; return; }
+    pthread_mutex_lock(&cp_mx);
+    if (chan != cp_chan || !cp_open) len = 0;       /* a channel that is being closed */
+    else if (d && cp_head - cp_tail + len <= CP_RING)
+        for (i = 0; i < len; i++) cp_ring[cp_head++ % CP_RING] = d[i];
+    else cp_lost += len;
+    pthread_mutex_unlock(&cp_mx);
+    rc = RF_CREDIT(chan, 1);
+    if (rc != 0) lg("CarPlay: credit status %d", rc);
+}
+static int cp_port(void);
+#include "wcp_call.h"
+
 /* Runs in btstack's own thread: takes bytes in, never waits for anything. */
 static void cp_callback(void *chan, uint8_t *p)
 {
-    int rc;
+    int rc, yes;
     switch (p[0]) {
     case 1:
-        rc = RF_ACCEPT(chan, 1);
-        lg("CarPlay: iPhone opens the iAP2 channel: accept status %d", rc);
+        pthread_mutex_lock(&cp_mx);
+        yes = !(cp_open && cp_chan != chan);        /* ours is open already: one is enough */
+        if (yes) cp_asking = 1;                     /* the phone's own opening wins over a call of ours */
+        pthread_mutex_unlock(&cp_mx);
+        rc = RF_ACCEPT(chan, yes);
+        lg("CarPlay: iPhone opens the iAP2 channel: %s, status %d", yes ? "accepted" : "refused, the car's own is open", rc);
+        if (rc != 0 && rc != 2) cp_asking = 0;
         break;
     case 2:
         pthread_mutex_lock(&cp_mx);
-        cp_head = cp_tail = cp_lost = 0; cp_tx_busy = 0; cp_gen++; cp_open = 1;
+        cp_asking = 0; cp_start(chan);
         pthread_mutex_unlock(&cp_mx);
-        if (aa_busy()) { hold(1); lg("CarPlay: channel open; Android Auto has a phone, so this one waits"); }
-        else { claim(&cp_claim); lg("CarPlay: channel open"); }
+        rc = phone_of(p);
+        if (rc >= 0) link_[rc].done = 1;
+        cp_opened("opened by the iPhone");
         break;
     case 3: lg("CarPlay: the iPhone closes the channel"); break;
     case 4:
-        cp_open = 0; cp_tx_busy = 0;
+        pthread_mutex_lock(&cp_mx);
+        cp_asking = 0;
+        if (cp_chan == chan) { cp_open = 0; cp_tx_busy = 0; }
+        pthread_mutex_unlock(&cp_mx);
         lg("CarPlay: channel closed");
         break;
-    case 5: {
-        unsigned len = *(uint16_t *)(p + 8), i;
-        const uint8_t *d = *(const uint8_t **)(p + 0xc);
-        pthread_mutex_lock(&cp_mx);
-        if (d && cp_head - cp_tail + len <= CP_RING)
-            for (i = 0; i < len; i++) cp_ring[cp_head++ % CP_RING] = d[i];
-        else cp_lost += len;
-        pthread_mutex_unlock(&cp_mx);
-        rc = RF_CREDIT(chan, 1);
-        if (rc != 0) lg("CarPlay: credit status %d", rc);
-        break;
-    }
-    case 6: cp_tx_busy = 0; break;
+    case 5: case 6: cp_data(chan, p); break;
     default: lg("CarPlay: event %d", p[0]);
     }
 }
@@ -103,7 +131,9 @@ static int cp_connect(int port)
 /* One round of the exchange between the channel and the helper, at most 20 ms. */
 static void cp_round(int *sock, unsigned *gen)
 {
-    uint8_t *chan = (uint8_t *)cp_chan_mem, b[2048];
+    static long knock;                      /* when to knock again at a helper that was not there yet, 0: no need */
+    uint8_t b[2048];
+    void *chan = cp_chan;
     struct timeval tv = { 0, 20000 };
     unsigned n, i, lost;
     fd_set r;
@@ -112,7 +142,13 @@ static void cp_round(int *sock, unsigned *gen)
     if (cp_open && *gen != cp_gen) {
         *gen = cp_gen;
         *sock = cp_connect(cp_port());
-        lg("CarPlay: helper %s", *sock >= 0 ? "connected" : "NOT reachable");
+        knock = *sock < 0 ? secs() + 1 : 0;
+        lg("CarPlay: helper %s", *sock >= 0 ? "connected" : "not there yet, asked again every second");
+    }
+    if (*sock < 0 && cp_open && knock && secs() >= knock) {     /* a channel opened while CarPlay was still starting; its bytes wait in the ring */
+        *sock = cp_connect(cp_port());
+        knock = *sock < 0 ? secs() + 1 : 0;
+        if (*sock >= 0) lg("CarPlay: helper connected, %ld s after the channel opened", secs() - cp_since);
     }
     if (*sock < 0) { select(0, NULL, NULL, NULL, &tv); return; }
     pthread_mutex_lock(&cp_mx);
@@ -164,12 +200,18 @@ static int cp_store_address(const volatile uint8_t *a)
 
 /* Every 2 s: whose turn is it? A phone that has waited gets it when the other has left. */
 static long next_turn;
+static int cp_up;                           /* the iPhone's picture connection was there at the last look */
 static void turns(void)
 {
     char t[24];
     int aa;
     if (secs() < next_turn) return;
     next_turn = secs() + 2;
+    if (cp_session() != cp_up) {
+        cp_up = !cp_up;
+        if (cp_up) lg("CarPlay: the iPhone is connected over Wi-Fi, %ld s after its channel opened", cp_since ? secs() - cp_since : 0);
+        else lg("CarPlay: the iPhone's Wi-Fi connection has ended");
+    }
     aa = aa_busy();
     if (aa_was && !aa && cp_open) { claim(&cp_claim); lg("CarPlay: Android Auto's phone has left, the iPhone's turn"); }
     aa_was = aa;
@@ -188,7 +230,8 @@ static void *cp_thread(void *arg)
     own = own_address();
     if (!own) { lg("CarPlay: not prepared for this btstack"); return NULL; }
     if (wait_for_stack(own) < 0) { lg("CarPlay: giving up, the Bluetooth chip has no address"); return NULL; }
-    while (!cp_port()) sleep(2);
+    call_init();
+    while (!cp_port()) { if (bc) call_look(); sleep(2); }
     for (i = 0; i < 30 && !cp_store_address(own); i++) sleep(2);
     if (i == 30) { lg("CarPlay: the car's Bluetooth address is not known, giving up"); return NULL; }
     *(void (**)(void *, uint8_t *))(chan + 8) = cp_callback;
@@ -204,6 +247,6 @@ static void *cp_thread(void *arg)
     if (rc != 0) { lg("CarPlay: iAP2 record not added (status %d), giving up", rc); return NULL; }
     for (i = 0, rc = -1; i < 36 && (rc = SDP_ADD(cp_rec2)) != 0; i++) sleep(5);
     lg("CarPlay: services offered on channel %d (second record status %d)", cp1_proto[sizeof cp1_proto - 1], rc);
-    for (;;) { cp_round(&sock, &gen); turns(); }
+    for (;;) { cp_round(&sock, &gen); turns(); call_tick(); }
     return NULL;
 }

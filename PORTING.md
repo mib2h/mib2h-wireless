@@ -43,9 +43,9 @@ When we have a train's `lsd.jxe` and nothing else, `card/units/<train>.menu` add
 What makes it safe on a unit nobody has tried: the install compares the train and the size of `btstack`, the start
 compares the size of `io-usb`, and the library compares the code at all six addresses before it does anything.
 
-## How far it goes (69 MHI2 firmwares)
+## How far it goes (70 MHI2 firmwares)
 
-**54 of 69 pass every check, 15 don't** (2026-12-29, with `K4525`, whose `btstack`, `io-usb` and `lsd.jxe` are the Golf's byte for byte). The card names 55 trains: `K3344` is
+**55 of 70 pass every check, 15 don't** (2026-12-29; `P4708` joined 2027-01-01, with `K4525`, whose `btstack`, `io-usb` and `lsd.jxe` are the Golf's byte for byte). The card names 56 trains: `K3344` is
 `K3346` under another name, every file of the two update packages is the same.
 
 | | Found | |
@@ -54,7 +54,7 @@ compares the size of `io-usb`, and the library compares the code at all six addr
 | `io-usb` | 12 files, but 6 versions; the files differ in the load address the image builder writes | version 1537 (the Golf's code): 32 trains, 953: 18, 1257: 4 |
 | USB driver | build 881 of April 2015 runs in all 54, the Golf's. In 4 it is loaded from `/mnt/app/armle/lib/dll`, with the same code and data; the older `devu-ehci-arc.so` (393, March 2014) in their boot image isn't started | it sits beside ours, and both talk to `io-usb`. So the records `wlaa_ddk.h` describes (done 4, status 8, bytes 0x34, callback 0x58) are the same |
 | hotspot | `start-ap.sh` is one file, `uap0` and `mlan0` everywhere | one hotspot only, on all |
-| firewall | TCP 49152 and UDP 49153-49162 are open on all 69; TCP 7500-7501 only on 11 of the 54 (VW, Skoda, SEAT) | Android Auto's `AP_PORT` is 7501 there, 49152 on the other 43. CarPlay has its own five on every train: `card/cp/ports.sh` |
+| firewall | TCP 49152 and UDP 49153-49162 are open on all 69; TCP 7500-7501 only on 11 of the 54 (VW, Skoda, SEAT) | Android Auto's `AP_PORT` is 7501 there, 49152 on the other 43. CarPlay has its own thirteen on every train: `card/cp/ports.sh` |
 
 - The factory rules are what counts: a unit with SSH added differs only by port 22 (Golf).
 - The 18 were read again on 2026-12-27, straight from their images and against the firmware index. **11 have Android Auto and CarPlay, 7 have neither.**
@@ -66,6 +66,8 @@ compares the size of `io-usb`, and the library compares the code at all six addr
 - **Next: the other 7 of the 11** (K2129, K2153, K2156, K2158, K2161, K2162, P2104). `btstack` is solved there too, `start-ap.sh` is the Golf's, and they
   do run the older USB driver (393, March 2014: the same exported interface without 7 functions for power and test modes), beside an `io-usb` with other code. Missing: `/eso/bin/apps/pc`, which `wlaa_hotspot.c` uses to read and set the unit's stored
   values. They need another way to the hotspot's password.
+- **The car calls the iPhone** (`wcp_call.h`) needs five more places in `btstack`. New firmware: put its `btstack` in a folder with the others and run
+  `tools/make_calls.py KNOWN FOLDER`. Only an entry with all five, each found exactly once, is written. No entry: everything else works as before.
 - MHI2Q: other hardware, not planned.
 - **Unknown until a car runs it:** the hotspot setting's number (1062713629) and where the Apple chip is. The
   helpers read first and change nothing they don't recognise.
@@ -186,17 +188,17 @@ Only for units whose own CarPlay is already active. Nothing here unlocks it.
   Golf's files. chrzanowy's `MU1367` profile has the very same `btstack` as the Golf, though it hasn't run in a car.
 - `card/cp/start.sh` starts the three programs and is tested in the simulator with stand-ins. **The programs aren't
   in this repo or on the card yet.** Without them the install leaves `cp/` out and CarPlay stays at step 1.
-- Ports: the same on every train, TCP 7510-7514 and UDP 49153-49162 (`PARTS.md`, "Ports"). `card/cp/ports.sh` opens the TCP ones in the car's
+- Ports: the same on every train, TCP 7510-7514 and UDP 7520-7527 (`PARTS.md`, "Ports"). `card/cp/ports.sh` opens them in the car's
   firewall files at the install; they count from the next restart and stay until the uninstall. A new train needs nothing here:
   the script checks that each file has the one known place, and otherwise leaves all of them alone and CarPlay out.
 - **The map in the cockpit** (`cockpit/README.md`): the receiver takes the iPhone's second screen and hands it to the cluster map's player,
   exactly as CarPlay over the cable does. Size, free area and view come from what the cluster map's installer wrote.
 - **The first phone wins** (`first_phone.h`, 2026-12-28, not yet car-tested): both want the unit's one screen and sound, so the library in
   btstack, which makes both offers, lets one through at a time. Nothing in it depends on the train. CarPlay refuses while the cable's CarPlay runs or another wireless CarPlay is installed.
-- **Which trains:** the 18 VW, Skoda and SEAT ones with a menu part (`CP_MENU`: `eu`, `us` or `old`). The other 37, Audi and Porsche, have another
+- **Which trains:** the 19 VW, Skoda and SEAT ones with a menu part (`CP_MENU`: `eu`, `us` or `old`). The other 37, Audi and Porsche, have another
   CarPlay class in their menu software and need a menu part of their own: the next step. Ports, receiver and the cockpit's map are the same there.
 - First test: picture only. No sound, no touch. A train needs `CP_WIDTH`, `CP_HEIGHT` and the same in mm in its `.conf`.
-- **Picture size** (2026-12-26): 18 VW, Skoda and SEAT trains have it, read from the menu software (`make_units.py`, `PICTURE`): what it
+- **Picture size** (2026-12-26): 19 VW, Skoda and SEAT trains have it, read from the menu software (`make_units.py`, `PICTURE`): what it
   hands to the factory CarPlay in `ASLHandler.sendStartService`. 1264x640 is 206 x 104 mm, 800x480 is 174 x 104 or 105 mm. The US
   `P3659` takes 16 pixels off the 1280 of its layout. A 6.5" screen would be 141 x 84 mm: not told apart yet. Audi: not read yet.
 - What must stay with the programs: "Based on LIVI by Lasse Heitgres", UxPlay's `timing.c` (LGPL-2.1), libsodium (ISC),

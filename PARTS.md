@@ -55,14 +55,29 @@ nothing here has run in a car. "On all" means the name is there, not yet that it
 **Decided 2026-12-28 (owner): the ports are opened by the install and stay open until the uninstall, without a switch.** CarPlay needs
 them, so who doesn't want them doesn't install it.
 
-chrzanowy's receiver wants 5 TCP and 9 UDP ports. UDP 49153-49162 are open on every train; of the TCP ports, two more are open on 10
-trains only. So one set on all: TCP 7510 control, 7511 events, 7512 picture, 7513 the cockpit's map, 7514 data (song, route).
-`card/cp/ports.sh` puts one line into each of the car's firewall files (`/mnt/system/etc/pf*.conf`). That is how the unit's own features do it,
-and it is the same line everywhere: all 67 firmwares have the same four files and the same single place for it. Nothing uses those numbers.
+chrzanowy's receiver wants 5 TCP and 8 UDP ports. One set on every train: TCP 7510 control, 7511 events, 7512 picture, 7513 the cockpit's map, 7514 data (song, route);
+UDP 7520 keep-alive, 7521 timing, 7522 to 7527 sound. Until test5 the UDP ones were 49153 to 49162, which every car leaves open. But the
+unit also hands out numbers from 49152 up to any program: on a `K3342` one of them was taken at most starts, and CarPlay stayed without a
+picture (`errno 248`; found and solved by djfanatix, #20).
+`card/cp/ports.sh` puts two lines into each of the car's firewall files (`/mnt/system/etc/pf*.conf`). That is how the unit's own features do it,
+and they are the same lines everywhere: all 67 firmwares have the same four files and the same single place for it. Nothing uses those numbers.
 Android Auto keeps its port. Not done: all connections over one port (new code in the most delicate place).
 
 Sound also needs the menu part: the unit keeps a sound connection silent until its menu software has granted it (`airplayd/IPC.md`,
 "Audio source"). So does touch. mDNS uses its own port; a phone found the VW `K4525` that way.
+
+## The car calls the iPhone
+
+`wcp_call.h`, since 2027-01-01, not in a car yet. After a restart the car makes the Bluetooth connection, and then the iPhone waits for the car to
+open the iAP2 channel (REFERENCES.md, "Who starts"). In three saved starts with CarPlay our side only offered its services; the iPhone came by itself in one.
+
+- Taken from chrzanowy `bthook/` ("Client open", GPL-3.0-or-later): the question for the iPhone's service, reading the answer, the layouts, what each status means.
+- Ours: no phone is stored, each connected one is asked in turn; Android Auto's phone is left alone; the crash mark outlives the start and is a count.
+- Five places in `btstack`, found by shape (`tools/make_calls.py`, `btcalls_auto.h`): in 49 of 63 `btstack` files, among them all 19 trains
+  with a picture. For `P3659` they are the very addresses chrzanowy found in another firmware of that kind. A `btstack` without an entry works as before: the iPhone starts.
+- The receiver's request `/ramdisk/wlcp/bt-reopen` (session ended, or back from the cable) is answered: a new round for a phone that is still connected, with chrzanowy's
+  limits (one in 60 s, two for each connection). Not taken: dialling a phone whose Bluetooth has gone ("page"), which is off by default there and has no car behind it.
+- Measured by `aabt.log`: when each phone's link came up, who opened the channel and when, and when the iPhone was on Wi-Fi.
 
 ## Order
 

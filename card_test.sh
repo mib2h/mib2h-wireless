@@ -132,10 +132,13 @@ sh $D/install.sh > /tmp/out 2>&1; [ $? -eq 0 ] && [ -x $A/cp/start.sh ] && [ -x 
 [ -f $A/cp_on ] && [ ! -f $A/aa_off ] && [ -f $JAR ] && [ `grep -c WirelessCarPlay $L` -eq 1 ] && grep -q '^CarPlay: on' /tmp/out && ok || { bad "a first install: CarPlay on, beside Android Auto"; cat /tmp/out; }
 sh $D/cp_switch.sh > /tmp/out 2>&1; [ $? -eq 0 ] && [ ! -f $A/cp_on ] && ok || { bad "CarPlay switched off"; cat /tmp/out; }
 # our line in the car's firewall: in all four files or in none, backed up, once, and gone again to the byte
-E4=/mnt/system/etc; [ "`grep -c '7510:7514.*# mib2h-wireless$' $E4/pf.conf`$( grep -l mib2h $E4/pf*.conf | wc -l | $T/tr -d ' ')" = 14 ] && [ "`ls $D/backup/firewall.*/ | wc -l | $T/tr -d ' '`" = 4 ] && ok || bad "our line in four files, four backups"
-[ "`awk '/7510:7514/ { getline; print }' $E4/pf.conf`" = 'block in quick on $wlan_if from any to ($wlan_if)' ] && ok || bad "our line stands before the car's own block"
+E4=/mnt/system/etc; [ "`grep -c '7510:7514.*# mib2h-wireless$' $E4/pf.conf`$( grep -l mib2h $E4/pf*.conf | wc -l | $T/tr -d ' ')" = 14 ] && [ "`grep -c 'proto udp.*7520:7527.*# mib2h-wireless$' $E4/pf.conf`" = 1 ] && [ "`ls $D/backup/firewall.*/ | wc -l | $T/tr -d ' '`" = 4 ] && ok || bad "our lines in four files, four backups"
+[ "`awk '/7510:7514/ { getline; getline; print }' $E4/pf.conf`" = 'block in quick on $wlan_if from any to ($wlan_if)' ] && ok || bad "our lines stand before the car's own block"
 sh $A/cp/ports.sh live && bad "not loaded before a restart" || ok; fwload; sh $A/cp/ports.sh live && ok || bad "loaded after a restart"
 cp $E4/pf.conf /tmp/p1; sh $D/cp/ports.sh open /tmp/pb > /tmp/out; $T/cmp -s /tmp/p1 $E4/pf.conf && grep -q already /tmp/out && ok || bad "opening twice"
+# over test5, which had the TCP line alone: the second one joins it, the backup stays the car's own, and it counts from the restart
+for q in $E4/pf*.conf; do grep -v 7520 $q > /tmp/p2; cp /tmp/p2 $q; done; fwload; sh $A/cp/ports.sh live && bad "the TCP line alone counts as open" || ok
+B5=`echo $D/backup/firewall.*`; $T/md5sum $B5/* > /tmp/b0; sh $D/cp/ports.sh open $B5 > /tmp/out; [ $? -eq 0 ] && $T/cmp -s /tmp/p1 $E4/pf.conf && $T/md5sum $B5/* > /tmp/b1 && $T/cmp -s /tmp/b0 /tmp/b1 && ok || { bad "over test5"; cat /tmp/out; }; fwload
 pfsnap() { for q in $E4/pf*; do $T/md5sum $q; done; }
 sh $D/cp/ports.sh close > /dev/null; [ $? -eq 0 ] && for q in $D/backup/firewall.*/*; do $T/cmp -s $q $E4/`basename $q` || echo differs; done > /tmp/pd; [ ! -s /tmp/pd ] && ok || bad "closing gives the files back"
 pfsnap > /tmp/ps0; : > /tmp/sim_pfbad; sh $D/cp/ports.sh open /tmp/pb > /tmp/out; [ $? -ne 0 ] && pfsnap > /tmp/ps1 && $T/cmp -s /tmp/ps0 /tmp/ps1 && ok || bad "a line the firewall's program refuses: nothing changes"; rm /tmp/sim_pfbad
@@ -182,8 +185,8 @@ grep -q secret88 /tmp/out $R/* /tmp/wcp.status 2>/dev/null && bad "password seen
 grep -q secret88 /tmp/seen_airplayd /tmp/seen_wlcp-bonjour && bad "password where it is not needed" || ok
 # only ports the car's firewall lets through
 P=`sed -n 's/^\(listen_port\|event_port\|screen_port\) = //p' /tmp/seen_airplayd`; [ "`echo $P`" = "7510 7511 7512" ] && ok || bad "TCP ports: $P"
-for v in `sed -n 's/^\(keepalive_port\|timing_port\|audio_port_base\) = //p' /tmp/seen_airplayd`; do [ $v -ge 49153 ] && [ $((v + 5)) -le 49162 ] && ok || bad "UDP port $v"; done
-for v in `sed -n 's/^\([a-z_]*_port\|port\|start_port\) = //p' /tmp/seen_airplayd /tmp/seen_wlcpd /tmp/seen_wlcp-bonjour`; do case $v in 751[0-4]|4915[34]) ok ;; *) bad "port $v is not one of ours" ;; esac; done
+for v in `sed -n 's/^\(keepalive_port\|timing_port\|audio_port_base\) = //p' /tmp/seen_airplayd`; do [ $v -ge 7520 ] && [ $v -le 7522 ] && ok || bad "UDP port $v"; done
+for v in `sed -n 's/^\([a-z_]*_port\|port\|start_port\) = //p' /tmp/seen_airplayd /tmp/seen_wlcpd /tmp/seen_wlcp-bonjour`; do case $v in 751[0-4]|752[01]) ok ;; *) bad "port $v is not one of ours" ;; esac; done
 [ ! -f /tmp/sim_pfcalls ] && ok || { bad "a firewall command that changes something"; cat /tmp/sim_pfcalls; }
 # the cockpit's map: only with the cluster map installed and its CarPlay map on, with that one's own numbers
 grep -q '^cluster_enable = no$' /tmp/seen_airplayd && ! grep -q '^alt_enable' /tmp/seen_airplayd && [ ! -f /tmp/cm_runs ] && ok || bad "no cluster map: no cockpit part"
@@ -352,7 +355,7 @@ for f in $C/*.conf; do
         else [ ! -d $A/cp ] && [ ! -f $A/cp_on ] && ok || bad "$t: no picture there"; fi; fi
     sh $D/uninstall.sh > /tmp/out 2>&1; is /tmp/s0 && ok || bad "$t: uninstall gives back the unit"; $T/cmp -s $B $D/backup/btstack.$t && [ ! -d $A ] && [ ! -f $B.aabt-factory ] && ok || { bad "$TRAIN_NOW uninstalls"; cat /tmp/out; }
 done
-[ $N -ge 55 ] && ok || bad "only $N trains on the card"
+[ $N -ge 56 ] && ok || bad "only $N trains on the card"
 if [ "${2:-1}" = 1 ]; then
 # an Audi A3 in full: switched on by hand, listens on the port its firewall opens
 TRAIN_NOW=MHI2_ER_AU37x_P5089_1; SIZE=1846756; unit; helper; sh $D/install.sh > /dev/null 2>&1
@@ -371,7 +374,7 @@ TRAIN_NOW=MHI2_ER_VWG11_K2158_1; SIZE=1762919; refused "a train that is not on t
 TRAIN_NOW=MHI2_ER_AU37x_P50891_1; SIZE=1846756; refused "a longer number is another train"
 TRAIN_NOW=MHI2_ER_AU37x_P5089_1; SIZE=1846757; refused "another build of a known train"; [ ! -f $D/unit_check.txt ] && ok || bad "a train we know is never asked for"
 # a train nobody here has the firmware of (unit_conf.sh). The check is an ARM program: it can't run here, then stand-ins that answer
-TRAIN_NOW=MHI2_ER_SEG11_P4708_1; SIZE=1846500; Y=/tmp/unit_yes; X=MHI2_ER_SEG11_P4708
+TRAIN_NOW=MHI2_ER_SEG11_P4705_1; SIZE=1846500; Y=/tmp/unit_yes; X=MHI2_ER_SEG11_P4705
 { echo "# Checked on the unit itself (wlaa_unit): the same programs as the test."; sed -n '/^TRAIN=/,/^STA_IF=/p' $C/MHI2_ER_VWG13_P4521.conf | sed "s/MHI2_ER_VWG13_P4521/$X/; s/=1846503/=1846500/; s/^TESTED=.*/TESTED=no/"; } > $Y
 says() { { echo '#!/bin/sh'; echo 'echo "$0 $*" >> /tmp/unit_asked'; cat; } > $D/wlaa_unit; chmod 755 $D/wlaa_unit; rm -f /tmp/unit_asked; }
 refused "the check does not run"; grep -q "did not run on this unit" /tmp/out && grep -q "Not supported yet: $TRAIN_NOW" /tmp/out && [ ! -f $D/units/$X.conf ] && ok || { bad "says why"; cat /tmp/out; }
@@ -396,17 +399,17 @@ unit; echo "sed 's/=1846500/=1846400/' $Y" | says; snap > /tmp/s2; sh $D/install
 check() { snap | grep -v aabt.esd > /tmp/s2; cp "$D/to only check your unit, move this file up one folder/CHECK.txt" $D/; ready; snap > /tmp/now; $T/cmp -s /tmp/s2 /tmp/now && grep -q "$1" $D/update_result.txt && grep -q "Nothing was installed" $D/update_result.txt && ! grep -q "AABT_OK\|NOT INSTALLED" $D/update_result.txt && ok || { bad "check only: $1"; cat $D/update_result.txt; $T/diff /tmp/s2 /tmp/now; }; }
 unit; echo "cat $Y" | says; check "CHECK: YES"; grep -q "^Unit: $TRAIN_NOW" $D/update_result.txt && grep -q "^Safety net: it fits" $D/update_result.txt && grep -q "please send us" $D/update_result.txt && ok || bad "asks for the answer of a new train"
 unit; echo "echo 'no: other hotspot'; exit 1" | says; check "CHECK: NO"; grep -q "^no: other hotspot" $D/update_result.txt && ok || bad "what differs"
-TRAIN_NOW=MHI2_ER_VWG13_P4521_2; SIZE=1846503; unit; sed 's/MHI2_ER_SEG11_P4708/MHI2_ER_VWG13_P4521/; s/=1846500/=1846503/' $Y > /tmp/unit_yes1; echo "cat /tmp/unit_yes1" | says; check "CHECK: YES"; ! grep -q "please send us" $D/update_result.txt && $T/cmp -s $C/MHI2_ER_VWG13_P4521.conf $D/units/MHI2_ER_VWG13_P4521.conf && ok || bad "a train we know keeps its own file"
+TRAIN_NOW=MHI2_ER_VWG13_P4521_2; SIZE=1846503; unit; sed 's/MHI2_ER_SEG11_P4705/MHI2_ER_VWG13_P4521/; s/=1846500/=1846503/' $Y > /tmp/unit_yes1; echo "cat /tmp/unit_yes1" | says; check "CHECK: YES"; ! grep -q "please send us" $D/update_result.txt && $T/cmp -s $C/MHI2_ER_VWG13_P4521.conf $D/units/MHI2_ER_VWG13_P4521.conf && ok || bad "a train we know keeps its own file"
 rm "$D/CHECK.txt"; ready; grep -q AABT_OK $D/update_result.txt && ok || bad "without CHECK.txt it installs"; sh $D/uninstall.sh > /dev/null 2>&1
 # a Delphi train we have no firmware of: the check may say yes, nothing is installed all the same, and CHECK.txt doesn't promise it
-TRAIN_NOW=MHS2_ER_AU_P9999_1; SIZE=1846500; sed 's/MHI2_ER_SEG11_P4708/MHS2_ER_AU_P9999/' $Y > /tmp/unit_yes2
+TRAIN_NOW=MHS2_ER_AU_P9999_1; SIZE=1846500; sed 's/MHI2_ER_SEG11_P4705/MHS2_ER_AU_P9999/' $Y > /tmp/unit_yes2
 unit; echo "cat /tmp/unit_yes2" | says; snap > /tmp/s2; sh $D/install.sh > /tmp/out 2>&1; [ $? -ne 0 ] && is /tmp/s2 && [ -f /tmp/unit_asked ] && grep -q "^Not installed: $TRAIN_NOW is a Delphi unit" /tmp/out && ok || { bad "an unknown Delphi train: asked, never installed"; cat /tmp/out; }
 unit; echo "cat /tmp/unit_yes2" | says; check "CHECK: YES"; grep -q "does not install on it" $D/update_result.txt && ! grep -q "can be used here\|To install, move" $D/update_result.txt && ok || { bad "check only, Delphi: no promise"; cat $D/update_result.txt; }
-TRAIN_NOW=MHI2_ER_SEG11_P4708_1; SIZE=1846500
+TRAIN_NOW=MHI2_ER_SEG11_P4705_1; SIZE=1846500
 unit; helper; echo "cat $Y" | says; sh $D/status.sh > /tmp/out 2>&1; grep -q "^unit check (0): # Checked on the unit itself" /tmp/out && [ -f $D/unit_check.txt ] && ok || { bad "status shows the check"; cat /tmp/out; }
 # P4512: its menu software was read (units/*.menu), its programs are asked for on the unit. A yes gives it everything
 if [ -d $D/cp/menu ] && [ -d $D/settings ]; then
-TRAIN_NOW=MHI2_ER_VWG13_P4512_2; X=MHI2_ER_VWG13_P4512; M=$C/$X.menu; L=/mnt/app/eso/hmi/lsd; sed "s/MHI2_ER_SEG11_P4708/$X/" $Y > /tmp/unit_yes2; cat /tmp/unit_yes2 $M > /tmp/unit_all
+TRAIN_NOW=MHI2_ER_VWG13_P4512_2; X=MHI2_ER_VWG13_P4512; M=$C/$X.menu; L=/mnt/app/eso/hmi/lsd; sed "s/MHI2_ER_SEG11_P4705/$X/" $Y > /tmp/unit_yes2; cat /tmp/unit_yes2 $M > /tmp/unit_all
 own() { unit; lsdsize $1; helper; cp $L/lsd.sh /tmp/lsd0; echo "cat /tmp/unit_yes2" | says; }
 own `val LSD_SIZE $M`; sh $D/install.sh > /tmp/out 2>&1; [ $? -eq 0 ] && $T/cmp -s /tmp/unit_all $A/unit.conf && [ -f $A/cp_on ] && [ ! -f $A/aa_off ] && [ -f $A/autostart ] && $T/cmp -s $D/cp/menu/eu.jar $A/cp/menu.jar && grep -q WirelessCarPlay $L/lsd.sh && ok || { bad "P4512: CarPlay on"; cat /tmp/out; }
 [ "`cat $L/mibsettings/BY_WIRELESS`" = vw ] && $T/cmp -s $D/settings/vw/MibSettings.jar $L/jars/MibSettings.jar && [ `grep -l '# mib2h-wireless$' /mnt/system/etc/pf*.conf | wc -l` -eq 4 ] && ok || { bad "P4512: the page, and CarPlay's ports"; cat /tmp/out $D/install.log; }
@@ -427,7 +430,7 @@ P=/tmp/wlaa.page; M=$A/page_set.sh; v() { sed -n "s/^$1=//p" $P; }
 [ ! -d /mnt/app/eso/hmi/lsd/mibsettings ] && ok || bad "no page on the unit: no folder made"
 mkdir -p /mnt/app/eso/hmi/lsd/mibsettings/apps; sh $D/install.sh > /tmp/out 2>&1; grep -q 'section Wireless added' /tmp/out && $T/cmp -s $D/mib2h-wireless.idx /mnt/app/eso/hmi/lsd/mibsettings/apps/mib2h-wireless.idx && [ -f /mnt/app/eso/hmi/lsd/mibsettings/apps/mib2h-wireless.msd ] && ok || bad "page section"
 for f in `sed -n 's/^[AW] [^ ]* //p' $D/mib2h-wireless.idx`; do [ -f $f ] && ok || bad "page names $f"; done
-for k in "ANDROID_AUTO 0" "ANDROID_AUTO 0" "ANDROID_AUTO 1" "CARPLAY 1" "CARPLAY 0" "START_BY_ITSELF 1" "START_BY_ITSELF 0" "SKIP_SHORT 0" "SKIP_SHORT 1" "HOTSPOT 1" "HOTSPOT 0" "HOTSPOT 1" "CAR_WIFI off" "CAR_WIFI normal" "CAR_WIFI paused"; do
+for k in "ANDROID_AUTO 0" "ANDROID_AUTO 0" "ANDROID_AUTO 1" "CARPLAY 1" "CARPLAY 0" "START_BY_ITSELF 1" "START_BY_ITSELF 0" "SKIP_SHORT 0" "SKIP_SHORT 1" "CALL_IPHONE 0" "CALL_IPHONE 1" "HOTSPOT 1" "HOTSPOT 0" "HOTSPOT 1" "CAR_WIFI off" "CAR_WIFI normal" "CAR_WIFI paused"; do
     set -- $k; sh $M $1 $2 > /tmp/out 2>&1; [ $? -eq 0 ] && [ "`v $1`" = $2 ] && ok || { bad "page sets $k"; cat /tmp/out; }; done
 # hotspot channel and width
 [ "`v HOTSPOT_CHANNEL`:`v HOTSPOT_WIDTH`" = 11:40 ] && [ ! -f $A/hotspot_channel ] && ok || bad "page shows the unit's own channel"
@@ -441,7 +444,7 @@ sh $D/width_switch.sh > /tmp/out 2>&1; [ "`v HOTSPOT_WIDTH`" = 40 ] && [ ! -f $A
 sh $D/width_switch.sh > /tmp/out 2>&1; [ "`cat $A/hotspot_width`" = 20 ] && ok || bad "width turned over"
 : > /tmp/sim_noradio; sh $M HOTSPOT_WIDTH 20 > /tmp/out 2>&1; [ $? -ne 0 ] && grep -q 'restart the unit' /tmp/out && ok || bad "width not taken now"; rm -f /tmp/sim_noradio
 echo 0 > /tmp/sim_hs; : > /tmp/hs_calls; sh $M HOTSPOT_CHANNEL 5 > /tmp/out 2>&1; [ $? -eq 0 ] && grep -q 'when the hotspot is on' /tmp/out && ! grep -q '^radio' /tmp/hs_calls && ok || bad "channel with the hotspot off"; echo 1 > /tmp/sim_hs
-for k in "SKIP_SHORT 2" "HOTSPOT_CHANNEL 12" "HOTSPOT_CHANNEL x" "HOTSPOT_CHANNEL -1" "HOTSPOT_CHANNEL" "HOTSPOT_WIDTH 80" "HOTSPOT_WIDTH"; do sh $M $k > /dev/null 2>&1; [ $? -ne 0 ] && ok || bad "page refuses $k"; done
+for k in "SKIP_SHORT 2" "CALL_IPHONE 2" "HOTSPOT_CHANNEL 12" "HOTSPOT_CHANNEL x" "HOTSPOT_CHANNEL -1" "HOTSPOT_CHANNEL" "HOTSPOT_WIDTH 80" "HOTSPOT_WIDTH"; do sh $M $k > /dev/null 2>&1; [ $? -ne 0 ] && ok || bad "page refuses $k"; done
 [ "`cat /tmp/sim_ch`" = 5 ] && ok || bad "refused ones change nothing"
 [ `grep -c '^watch' /tmp/hs_calls` -le 1 ] && ok || bad "one watcher"
 sh $D/status.sh > /tmp/out 2>&1; grep -q 'chosen channel 5, width 20; running: 6 20' /tmp/out && ok || bad "status channel"
@@ -507,6 +510,9 @@ echo swdl > /dev/ooc/startup; boot; [ ! -f /tmp/mnt_args ] && ok || bad "stop of
 rm -rf /mnt/ota/aabt; : > /mnt/ota/aabt; boot; [ -f /tmp/mnt_args ] && ok || bad "stop off: no count needed"; rm -f /mnt/ota/aabt
 sleep 20     # the rounds above end
 sh $D/skip_switch.sh > /tmp/out 2>&1; grep -q '^Skip one after 3 short starts: ON' /tmp/out && [ ! -f $A/skip_off ] && ok || bad "the stop back on"
+echo 2 > /mnt/ota/aabt/calling; sh $D/status.sh > /tmp/out 2>&1; if [ -f $A/cp_on ]; then grep -q 'car calls the iPhone: on; last: no call yet' /tmp/out && grep -q "Bluetooth's end: 2" /tmp/out; else ! grep -q 'car calls' /tmp/out; fi && ok || bad "status: car calls the iPhone"
+sh $D/call_switch.sh > /tmp/out 2>&1; grep -q '^Car calls the iPhone: OFF' /tmp/out && [ -f $A/call_off ] && [ ! -f /mnt/ota/aabt/calling ] && grep -q '^CALL_IPHONE=0' /tmp/wlaa.page && ok || bad "car calls the iPhone: off"
+sh $D/call_switch.sh > /tmp/out 2>&1; grep -q '^Car calls the iPhone: ON' /tmp/out && [ ! -f $A/call_off ] && ok || bad "car calls the iPhone: back on"
 boot; boot; boot; [ "`cat /mnt/ota/aabt/boots`" = 3 ] && boot && [ ! -f /tmp/mnt_args ] && ok || bad "stop back on: counts from the beginning, then leaves one out"
 sleep 20; rm -f /mnt/ota/aabt/boots; AABT_PROVEN=0
 : > $A/off; boot; [ ! -f /tmp/mnt_args ] && ok || bad "boot with the test off"; rm -f $A/off

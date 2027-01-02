@@ -8,6 +8,7 @@ case "$1:$2" in
     START_BY_ITSELF:0|START_BY_ITSELF:1) sh "$H/switch.sh" boot $2 ;;
     SKIP_SHORT:0|SKIP_SHORT:1) sh "$H/switch.sh" skip $2 ;;
     DIRECT:0|DIRECT:1) sh "$H/switch.sh" direct $2 ;;
+    CALL_IPHONE:0|CALL_IPHONE:1) sh "$H/switch.sh" call $2 ;;
     HOTSPOT:0) sh "$H/hotspot_switch.sh" off ;;
     HOTSPOT:1) sh "$H/hotspot_switch.sh" on ;;
     HOTSPOT_CHANNEL:?|HOTSPOT_CHANNEL:1[01]) sh "$H/hotspot_radio.sh" channel $2 ;;

@@ -76,6 +76,17 @@
   "mu": "1219",
   "train": "MHI2_ER_SEG11_P4517"
  },
+ "MHI2_ER_SEG11_P4708": {
+  "api": "connection-method",
+  "build": "eu",
+  "hsm_target_sha256": "79d339826da467420f7250922007684a39b86e6d36f501ad16ed48175696a960",
+  "identity": "cacbcf7a38b189d3",
+  "lsd_jar_sha256": [
+   "65cbf3a5d710dbfaee1441921f426f25b659bbabef3f6daff16d8ed709fe683c"
+  ],
+  "mu": "1409",
+  "train": "MHI2_ER_SEG11_P4708"
+ },
  "MHI2_ER_SEG11_P4709": {
   "api": "connection-method",
   "build": "eu",
