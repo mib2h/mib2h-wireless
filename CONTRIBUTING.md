@@ -19,7 +19,7 @@ With mib-settings beside this folder (or `MSET_REPO` set), the page's index is c
 
 ## On the unit
 1. Check first, back up, then change. A failed install leaves the unit as it was; uninstalling gives everything back.
-2. On after a first install, on every train: Android Auto, CarPlay (on trains with a picture), start by itself, the direct connection and the settings page; who installs this wants it (owner, 2026-12-28). Both wait and the first phone wins: only `first_phone.h` decides that. A later install keeps the choices made. Every feature has a switch, and after three starts that don't last one is left out.
+2. On after a first install, on every train: Android Auto, CarPlay (on trains with a picture; off on Audi and Porsche until a car has run it, owner 2027-01-02), start by itself, the direct connection and the settings page; who installs this wants it (owner, 2026-12-28). Both wait and the first phone wins: only `first_phone.h` decides that. A later install keeps the choices made. Every feature has a switch, and after three starts that don't last one is left out.
 3. One file per train in `card/units/`, from its firmware (`tools/make_units.py`). Any other train only when the unit's own programs pass `wlaa_unit`: the same questions, it only reads, and it is compared with `make_units.py` over every firmware we have (`FIRMWARES=<folder> FW_TOOLS=<folder> bash build.sh`). Any other answer, or a file of another size: change nothing.
    Delphi's units (`MHS2_`) are checked and never installed on, until it is known how to install there and how to get a unit back.
 4. The unit's shell is pdksh 5.2.14: `tools/unit_shell_lint.py` and `tools/check_scripts.py` must pass. No

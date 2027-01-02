@@ -149,6 +149,7 @@ grep -q 'exec command on "\$@"' scripts/safety_net.sh || bad "the safety net cal
 grep -q '^if \[ $PUT -eq 1 \] && \[ $FIRST -eq 1 \]; then : > "$A/autostart"' card/install.sh || bad "a first install switches start by itself on, a later one keeps the choice (rule 2)"
 grep -q '> "$A/aa_off"' card/install.sh && bad "a first install leaves Android Auto on (rule 2)"
 grep -q 'switch.sh" cp 1' card/install.sh || bad "a first install switches CarPlay on, by its own switch and checks (rule 2)"
+grep -q '^if \[ $PICTURE -eq 1 \] && \[ $FIRST -eq 1 \] && \[ "$CP_MENU" = own \]; then$' card/install.sh || bad "CarPlay stays off after a first install on Audi and Porsche until a car has run it (rule 2)"
 [ "$(grep -c 'wired_ipod_dev = /tmp/wcp.hold' card/cp/start.sh)" = 2 ] && grep -q 'carplay_busy()) {' wlaa_usb.c && grep -q 'if (cp_busy())' aabt_probe.c && grep -q 'if (aa_busy())' wcp_bridge.h || bad "the first phone wins: both sides ask first_phone.h (rule 2)"
 
 python3 -I tests/exe_check_test.py || bad "the program check's own test"

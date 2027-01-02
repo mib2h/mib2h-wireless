@@ -54,7 +54,7 @@ State 2026-12-29. "Golf" is `MHI2_ER_VWG13_P4521`.
 
 56 trains are on the card. **Three VWs and an Audi have run it: `P4521`, `K3342` and `AU57x_K3663` (Android Auto), and `K4525` (both).** The others
 were compared with the Golf's firmware file by file (`tools/make_units.py`). After a first install Android
-Auto and "Start by itself" are on, on every train, and CarPlay on every train that can show its picture (19 VW, Skoda and SEAT, 37 Audi and Porsche); the first phone wins. A train is the firmware name without the last `_1` or `_2`.
+Auto and "Start by itself" are on, on every train, and CarPlay on the 19 VW, Skoda and SEAT trains that can show its picture; the first phone wins. On the 37 Audi and Porsche trains CarPlay is **off** until you switch it on, because no car has run it there yet. A train is the firmware name without the last `_1` or `_2`.
 
 | Make | Trains (`MHI2_...`) |
 |---|---|
@@ -108,7 +108,7 @@ does the picture fill its place, does it go away when you press MENU and come ba
 Porsche `K4196`, `K4224`, `K5137` or `K5136` the picture will be on the wrong side: the card doesn't know yet which side you sit on.
 
 1. Do steps 1 and 2 above.
-2. Nothing to switch on after a first install. Coming from an earlier test card: green menu > Wireless > WirelessSettings,
+2. VW, Skoda, SEAT: nothing to switch on after a first install. Audi and Porsche: switch "3. CarPlay (test)" on, green menu > Wireless > WirelessSettings. Coming from an earlier test card: green menu > Wireless > WirelessSettings,
    "2. Android Auto" and "3. CarPlay (test)" both **on**. CarPlay's row also adds its part to the unit's menu software.
 3. Keep Android phones that know this car away for the first try (Bluetooth off): the first phone wins.
 4. Restart the unit (as in step 2 above).

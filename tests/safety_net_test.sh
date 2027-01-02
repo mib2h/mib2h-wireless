@@ -214,6 +214,11 @@ while read -r t f; do
     echo "a reason" > $M/failed; start normal $X/n; same $X/n0 $X/n "after a failed start: exactly what the factory starts"
     start swdl $X/n; same $X/u0 $X/n "and in an update"
     rm -f $M/failed; start normal $X/n; same $X/n1 $X/n "switched on again"
+    # our own list of menu parts (scripts/menu_part.sh): named in a normal start, the factory's again after a failed one and in an update
+    awk -v o="-Dlsd.bundles=$N/wireless/bundles.properties" '/^[ \t]*\$J9[ \t]/ || /^[ \t]*on[ \t].*\/j9[ \t]/ { print "VMOPTIONS=\"$VMOPTIONS " o "\"" } { print }' $L > $X/l; cp $X/l $L
+    start normal $X/n; grep -q "^-Dlsd.bundles=$N/wireless/bundles.properties\$" $X/n && ok || bad "$t: our list is not named"
+    echo "a reason" > $M/failed; start normal $X/n; same $X/n0 $X/n "after a failed start the factory's list of menu parts"
+    rm -f $M/failed; start swdl $X/n; same $X/u0 $X/n "and in an update its own"; cp $X/all_in.sh $L
     # out again, in the order of the uninstallers: the parts, then the net
     grep -v '# mib-settings$' $L | sed 's|:$BASE_DIR/lsd/jars/Somebody.jar"|"|' > $X/l; cp $X/l $L; rm $J/MibSettings.jar
     for p in $PARTS; do tool remove $p || { bad "$t: remove $p"; cat $X/tool; }; done

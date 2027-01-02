@@ -136,6 +136,7 @@ fi
 if [ $PICTURE -eq 0 ]; then sh "$D/cp/ports.sh" close; fi
 # A first install switches Android Auto, CarPlay (where it has a picture) and "Start by itself" on: who installs
 # this wants it (owner, 2026-12-28). The first phone wins. A later install keeps the choices made.
+# Not CarPlay on Audi and Porsche, until a car has run it there (owner, 2027-01-02).
 if [ $PUT -eq 1 ] && [ $FIRST -eq 1 ]; then : > "$A/autostart" || PUT=0; fi
 if [ $PUT -eq 0 ]; then
     undo; say "Copying the test files failed. The Bluetooth program was not changed."; exit 1
@@ -158,7 +159,9 @@ else say "SAFETY NET NOT ON: `sed -n '$p' /tmp/wcp.net`"; say "So nothing new is
 rm -f /tmp/wcp.net
 mount -uw "$APP_MOUNT" 2>/dev/null
 # CarPlay's menu part. On from a first install; and again when CarPlay was on already: it may be a newer one.
-if [ $PICTURE -eq 1 ] && [ $FIRST -eq 1 ]; then
+if [ $PICTURE -eq 1 ] && [ $FIRST -eq 1 ] && [ "$CP_MENU" = own ]; then
+    say "CarPlay: off. No Audi or Porsche has run it yet. To try it: settings page, or green menu > Wireless > WirelessSettings > 3."
+elif [ $PICTURE -eq 1 ] && [ $FIRST -eq 1 ]; then
     if sh "$A/switch.sh" cp 1 > /tmp/wcp.first 2>&1; then say "CarPlay: on."; else say "CarPlay stays off: `sed -n 1p /tmp/wcp.first`"; fi
     rm -f /tmp/wcp.first
 elif [ $PICTURE -eq 1 ] && [ -f "$A/cp_on" ]; then
